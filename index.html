@@ -212,6 +212,12 @@ body.killed .kill .k-off{display:inline-flex}
 .board>.face.back{transform:rotateY(180deg) translateZ(.085em)}
 .bedge{position:absolute;top:.04em;bottom:.04em;left:calc(100% - .085em);width:.17em;transform:rotateY(90deg);pointer-events:none;
   background:linear-gradient(90deg,rgba(0,0,0,.28),rgba(255,255,255,.10) 45%,rgba(0,0,0,.22)),var(--red);border-radius:.06em}
+/* the curved sheet is drawn here, over the open book; the page it stands in for waits unseen beneath it */
+.glsheet{position:absolute;z-index:5000;pointer-events:none}
+.aloft{opacity:0}
+.aloft .spec *,.held .spec *{animation-play-state:paused!important}
+html{overflow:hidden}
+body{overflow:clip}
 html,body{overscroll-behavior-x:none}
 /* ---------- the page, set like a printed book ----------
    1em is the text size (page width / 33 on a spread). The text block is 25.8em wide, about 60 characters a line.
@@ -1534,7 +1540,9 @@ function stillOf(face){
   return f;
 }
 function bendOn(lf){
-  if (lf.segs || !paperLeaf(lf)) return;
+  if (lf.gl || lf.segs) return;
+  if (SHEET.can(lf)){ SHEET.on(lf); bending.add(lf); kickFx(); return; }
+  if (!paperLeaf(lf)) return;
   const n = lf.quick ? 6 : mode === 'single' ? 8 : PAPER.n, fr = stripFractions(n), W = lf.flip.offsetWidth || pw, H = lf.flip.offsetHeight || W * 1.4;
   const lean = i => i === 0 || i === n ? 0 : PAPER.lean;
   const root = document.createElement('div');
@@ -1567,12 +1575,335 @@ function wantFar(lf){
   requestAnimationFrame(() => requestAnimationFrame(() => { if (lf.segs){ addSide(lf, false); addSide(lf, true); } }));
 }
 function bendOff(lf){
+  if (lf.gl){ SHEET.off(lf); lf.quick = false; bending.delete(lf); paint(lf); return; }
   if (!lf.segs) return;
   lf.bendEl.remove(); lf.flip.classList.remove('bent');
   lf.quick = false; lf.bendEl = null; lf.segs = null; lf.phi = null; lf.B = lf.Bv = 0;
   bending.delete(lf);
   paint(lf);
 }
+
+/* ===================== the sheet as a curved surface ===================== */
+/* A turning page is a real sheet of paper: a fine mesh that rolls around a soft cylinder. The roll starts at the corner
+   or edge being lifted and travels to the spine, on a slant, and one light throws the sheet's shadow over the pages, the
+   desk and itself. Each page is photographed from the live HTML first, so the sheet carries exactly what was printed.
+   Where this cannot run, the hinged strips above still turn the page. */
+const SHEET = (() => {
+  const LX = .2, LY = .36, SLANT = .2;
+  let gl = null, cv = null, off = reduced, prog = null, grid = null, edges = null, nGrid = 0, smap = null, sfbo = null, U = {};
+  let W = 0, H = 0, M = 0, mx = 0, my = 0, S = 1, styleURI = null, faces = [], gen = 0, dirty = false, lastT = 0, blank = null;
+  const tex = new Map();      /* 'f12' or 'b12' -> { hi, lo, stale } */
+  const SM = 1024;
+
+  /* ---------- photographing a page ---------- */
+  const enc = encodeURIComponent, xml = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const dataURL = async u => { const r = await fetch(u); if (!r.ok) throw new Error('font'); const b = await r.blob(); return new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = no; f.readAsDataURL(b); }); };
+  function flatten(css){
+    let o = '', i = 0;
+    for (;;){
+      const a = css.indexOf('@media', i); if (a < 0) return o + css.slice(i);
+      const b = css.indexOf('{', a); let d = 1, j = b + 1;
+      while (d && j < css.length){ const c = css[j++]; if (c === '{') d++; else if (c === '}') d--; }
+      o += css.slice(i, a); if (matchMedia(css.slice(a + 6, b).trim()).matches) o += css.slice(b + 1, j - 1);
+      i = j;
+    }
+  }
+  async function loadFonts(){
+    const link = document.querySelector('link[rel=stylesheet][href*="fonts.googleapis"]');
+    if (!link) return;
+    const css = await (await fetch(link.href)).text(), used = new Set(), key = (f, r) => f.replace(/['"]/g, '') + '|' + (r || '').replace(/\s/g, '').toLowerCase().replace(/(\+|-)0+(?=[0-9a-f])/g, '$1');
+    document.fonts.forEach(f => { if (f.status === 'loaded') used.add(key(f.family, f.unicodeRange)); });
+    const urls = {}, list = [];
+    for (const [f] of css.matchAll(/@font-face\s*\{[^}]*\}/g)){
+      const fam = f.match(/font-family:\s*([^;]+);/)[1], ur = (f.match(/unicode-range:\s*([^;]+);/) || [])[1], u = f.match(/url\(([^)]+)\)/)[1];
+      /* Safari gives every face the full range, so there the plain Latin file of each loaded family is the one in use */
+      if (!used.has(key(fam, ur)) && !(used.has(key(fam, 'U+0-10FFFF')) && /U\+0000-00FF/i.test(ur || 'U+0000-00FF'))) continue;
+      urls[u] = urls[u] || dataURL(u); list.push([fam.replace(/['"]/g, ''), f, u]);
+    }
+    for (const [fam, f, u] of list) faces.push([fam, enc(xml(f.replace(u, await urls[u])))]);
+  }
+  const bookCSS = () => [...document.querySelectorAll('style')].map(s => s.textContent).find(t => t.includes('--tex-paper'));
+  function restyle(){ styleURI = enc(xml(flatten(bookCSS()) + '\n*,*::before,*::after{animation:none!important;transition:none!important}.leaf .face,.leaf .tab{visibility:visible!important;transform:none!important;backface-visibility:visible!important;-webkit-backface-visibility:visible!important}')); }
+  const hasSpec = lf => !!lf.front.querySelector('.spec');
+  const spent = []; const note = (k, t) => { spent.push([k, Math.round(performance.now() - t)]); if (spent.length > 60) spent.shift(); };
+  async function photo(lf, back, scale, sharp){
+    const t0 = performance.now();
+    const face = back ? lf.back : lf.front, f = stillOf(face), g = gen, spec = f.querySelector('.spec'), w = W + M;
+    /* the page always sits at the origin and the picture's window moves instead: Safari ignores offsets and scale in here, so it
+       draws at natural size and origin, enlarged on a canvas. On a left page the tab is drawn to the right of the page and the two change places */
+    const swap = WEBKIT && back && M > 0;
+    f.style.cssText = `left:0;right:auto;width:${W}px`;
+    let html = new XMLSerializer().serializeToString(f);
+    const t = back ? lf.tb : lf.tf;
+    if (t){
+      const c = t.cloneNode(true); c.classList.toggle('on', back && sharp); c.querySelector('.tl').remove();
+      c.style.cssText = `top:${t.style.top};` + (back ? `left:auto;right:${swap ? -M : W}px` : `left:${W}px`);
+      html += new XMLSerializer().serializeToString(c);
+    }
+    const root = document.documentElement, th = root.dataset.theme, st = book.getAttribute('style').replace(/transform:[^;]*;?/, '').replace(/"/g, '&quot;');
+    const fonts = faces.filter(([fam]) => spec || /^(Archivo|Source Serif)/.test(fam)).map(x => x[1]).join('');
+    const src = 'data:image/svg+xml;charset=utf-8,' + enc(`<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(w * (WEBKIT ? 1 : scale))}" height="${Math.round(H * (WEBKIT ? 1 : scale))}" viewBox="${back && !swap ? -M : 0} 0 ${w} ${H}"${th ? ` data-theme="${th}"` : ''}><foreignObject x="0" y="0" width="${W}" height="${H}" style="overflow:visible"><body xmlns="http://www.w3.org/1999/xhtml" class="${document.body.className}" style="display:block;padding:0;margin:0;background:none;height:auto;overflow:visible"><style>`) + fonts + styleURI +
+      enc(`</style><div class="${book.className.replace('notr', '')}" style="${st};width:${W}px;transform:none"><div class="leaf" style="left:0;width:100%">${html}</div></div></body></foreignObject></svg>`);
+    note('write', t0); const t1 = performance.now();
+    const img = new Image(); img.src = src; await img.decode(); note('decode', t1);
+    if (WEBKIT) { await new Promise(r => setTimeout(r, 60)); }
+    if (g !== gen || off) return null;
+    const t2 = performance.now();
+    const o = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, o);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    if (WEBKIT){
+      const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = Math.round(w * scale); c.height = Math.round(H * scale);
+      const cw = c.width / scale, put = dx => { x.setTransform(scale, 0, 0, scale, dx * scale, 0); x.drawImage(img, 0, 0, cw, c.height / scale); };
+      if (swap){ x.save(); x.beginPath(); x.rect(M * scale, 0, W * scale + 2, c.height); x.clip(); put(M); x.restore(); x.save(); x.beginPath(); x.rect(0, 0, M * scale, c.height); x.clip(); put(-W); x.restore(); }
+      else put(0);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); }
+    else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4);
+    gl.flush(); note('upload', t2);
+    return o;
+  }
+  const WEBKIT = /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|Edg/.test(navigator.userAgent);
+  let aniso = null;
+  const id = (lf, back) => back && mode === 'single' ? 'blank' : (back ? 'b' : 'f') + lf.i;
+  const slot = k => { let t = tex.get(k); if (!t) tex.set(k, t = { hi: null, lo: null, stale: false }); return t; };
+  async function shoot(lf, back, hi){
+    const t = slot(id(lf, back)), o = await photo(lf, back, hi ? S : Math.min(S, 1), hi);
+    if (!o) return;
+    const k = hi ? 'hi' : 'lo'; if (t[k]) gl.deleteTexture(t[k]); t[k] = o;
+    if (hi) t.stale = false; else t.staleLo = false;
+    draw(true);
+  }
+  const pick = (lf, back) => { const t = tex.get(id(lf, back)); return t && (back && lf.quick && lf.i !== pos - 1 && t.lo || t.hi || t.lo); };
+
+  /* in quiet moments, photograph the pages around the reader sharply and all the others small */
+  let idle = 0, working = false;
+  function later(ms){ clearTimeout(idle); if (!off && gl) idle = setTimeout(work, ms); }
+  function next(){
+    const near = [leaves[pos], leaves[pos - 1], leaves[pos + 1], leaves[pos - 2]].filter(Boolean);
+    for (const lf of near) for (const b of [false, true]){ const t = tex.get(id(lf, b)); if (!t || !t.hi || t.stale) return [lf, b, true]; }
+    const by = [...leaves].sort((p, q) => Math.abs(p.i - pos) - Math.abs(q.i - pos));
+    for (const lf of by) for (const b of [false, true]){ const t = tex.get(id(lf, b)); if (!t || !t.lo || t.staleLo) return [lf, b, false]; }
+    return null;
+  }
+  async function work(){
+    if (working || off || !styleURI) return;
+    if (active.size || drag || bending.size || document.hidden) return later(500);
+    const n = next(); if (!n) return;
+    working = true;
+    try { await shoot(...n); if (!active.size && !drag && !bending.size) warmUp(); } catch (e){ fail(e); }
+    working = false;
+    tex.forEach((t, k) => { if (t.hi && k !== 'blank' && Math.abs(+k.slice(1) - pos) > 3 && !leaves[+k.slice(1)].gl){ gl.deleteTexture(t.hi); t.hi = null; } });
+    later(n[2] ? 20 : 70);
+  }
+  function fail(e){ off = true; console.warn('sheet off', e && e.message); [...bending].forEach(bendOff); if (cv) cv.style.display = 'none'; }
+
+  /* ---------- shape ---------- */
+  /* p runs from 0, lying where it was, to 1, lying on the other side. The roll is a cylinder whose edge is at s0 */
+  function shape(lf, p){
+    const a = lf.al * (1 - smooth(.4, .95, p)), ca = Math.cos(a), sa = Math.sin(a);
+    const l = W * (lf.quick ? .66 : .30 + .52 * smooth(0, .45, p) - .2 * smooth(.5, 1, p)), phi = Math.PI * (.9 + .1 * smooth(.5, 1, p));
+    const a0 = (W + M * (1 - smooth(0, .05, p))) * ca + H / 2 * Math.abs(sa), a1 = -H / 2 * Math.abs(sa) - l;
+    return { s0: a0 + (a1 - a0) * p, l, phi, ca, sa };
+  }
+  function roll(s, q){
+    const t = s - q.s0; if (t <= 0) return [0, 0];
+    const k = q.phi / q.l, a = k * Math.min(t, q.l), r = Math.max(0, t - q.l);
+    return [Math.sin(a) / k + r * Math.cos(q.phi) - t, (1 - Math.cos(a)) / k + r * Math.sin(q.phi)];
+  }
+  function where(lf, p, u, v){
+    const q = shape(lf, p), a = roll(u * q.ca + v * q.sa, q), b = roll(v * q.sa, q), z = a[1] - b[1], w = 1 - z / persp;
+    return [(u + (a[0] - b[0]) * q.ca) / w, (v + (a[0] - b[0]) * q.sa) / w, z];
+  }
+  const prog01 = lf => { const p = clamp(-lf.angle / 180, 0, 1); return lf.mir ? 1 - p : p; };
+  /* how far the page has turned when the paper held at (u, v) is under a finger at x */
+  function solve(lf, u, v, x){
+    let a = 0, b = 1;
+    for (let i = 0; i < 18; i++){ const m = (a + b) / 2; if (where(lf, m, u, v)[0] > x) a = m; else b = m; }
+    return (a + b) / 2;
+  }
+
+  /* ---------- drawing ---------- */
+  const VS = `#version 300 es
+  precision highp float; precision highp int; precision highp sampler2D;
+  layout(location=0) in vec3 a;
+  uniform vec3 uSz,uS; uniform vec2 uD,uBias,uL; uniform vec4 uView; uniform vec3 uRig; uniform float uMir; uniform int uPass;
+  out vec3 vP; out vec2 vT; out float vS;
+  vec2 roll(float s){ float t=s-uS.x; if(t<=0.) return vec2(0.); float k=uS.z/uS.y,g=k*min(t,uS.y),r=max(0.,t-uS.y);
+    return vec2(sin(g)/k+r*cos(uS.z)-t,(1.-cos(g))/k+r*sin(uS.z)); }
+  void main(){
+    float u=a.x*(uSz.x+uSz.z),v=a.y*uSz.y; vec3 p; float c;
+    if(uPass==2){ p=vec3(a.xy*uView.xy*1.0+vec2(uView.z,0.),0.); vS=0.; c=1.; }
+    else if(uRig.x>.5){ float g=uRig.y; p=vec3(u*cos(g),v,u*sin(g))+vec3(-sin(g),0.,cos(g))*(uRig.z+a.z)*sin(g); vS=u; c=cos(g); }
+    else { float s=u*uD.x+v*uD.y; vec2 A=roll(s),B=roll(v*uD.y); p=vec3(u+(A.x-B.x)*uD.x,v+(A.x-B.x)*uD.y,A.y-B.y); vS=s;
+      c=cos(uS.z*clamp((s-uS.x)/uS.y,0.,1.)); if(uMir>.5){ p.x=-p.x; c=-c; } }
+    vP=p; vT=vec2(a.x,a.y+.5);
+    if(uPass==1){ gl_Position=vec4((p.x+p.z*uL.x-uView.z)/uView.x,-(p.y+p.z*uL.y)/uView.y,.9-p.z/(uSz.x*.9),1.); return; }
+    float w=1.-p.z/uView.w, d=.9-p.z/(uSz.x*1.1)-(c>=0.?uBias.x:uBias.y);
+    gl_Position=vec4((p.x-uView.z*w)/uView.x,-p.y/uView.y,d*w,w);
+  }`;
+  const FS = `#version 300 es
+  precision highp float; precision highp int; precision highp sampler2D;
+  in vec3 vP; in vec2 vT; in float vS; out vec4 o;
+  uniform sampler2D uF,uB,uSh; uniform vec3 uSz,uS; uniform vec2 uD,uL; uniform vec4 uView; uniform vec3 uRig; uniform float uMir,uDark; uniform int uPass,uN;
+  float zAt(vec2 q){ return (.9-(texture(uSh,q).r*2.-1.))*uSz.x*.9; }
+  float shadow(vec3 p,float bias){
+    vec2 c=vec2((p.x+p.z*uL.x-uView.z)/uView.x,-(p.y+p.z*uL.y)/uView.y)*.5+.5, px=.5/uView.xy;
+    float n=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832, h=0.,k=0.;
+    float R=uSz.x*.13;
+    for(int i=0;i<uN;i++){ float r=sqrt((float(i)+.5)/float(uN)),t=float(i)*2.39996+n; float z=zAt(c+vec2(cos(t),sin(t))*r*R*px); if(z>p.z+bias){ h+=z-p.z; k+=1.; } }
+    if(k<.5) return 0.;
+    h/=k; R=clamp(h*.30,uSz.x*.004,uSz.x*.13); k=0.;
+    for(int i=0;i<uN;i++){ float r=sqrt((float(i)+.5)/float(uN)),t=float(i)*2.39996+n+1.7; if(zAt(c+vec2(cos(t),sin(t))*r*R*px)>p.z+bias) k+=1.; }
+    return k/float(uN)*(1.-.45*smoothstep(0.,uSz.x*.8,h))*smoothstep(0.,uSz.x*.02,h);
+  }
+  void main(){
+    if(uPass==1){ if((gl_FrontFacing?texture(uF,vT):texture(uB,vec2(1.-vT.x,vT.y))).a<.5) discard; o=vec4(1.); return; }
+    if(uPass==2){ o=vec4(0.,0.,0.,shadow(vP,uSz.x*.012)*uDark); return; }
+    vec4 t; vec3 N; float g;
+    if(uPass==3) t=vec4(.72,.13,.09,1.); else t=gl_FrontFacing?texture(uF,vT):texture(uB,vec2(1.-vT.x,vT.y));
+    if(t.a<.01) discard;
+    if(uRig.x>.5){ g=uRig.y; N=vec3(-sin(g),0.,cos(g)); if(uPass==3) N=vec3(cos(g),0.,sin(g)); }
+    else { g=uS.z*clamp((vS-uS.x)/uS.y,0.,1.); N=vec3(-sin(g)*uD,cos(g)); if(uMir>.5) N.x=-N.x; }
+    if(N.z<0.) N=-N;
+    /* lying flat it is exactly the printed page; as it rolls it turns from the light, or towards it */
+    vec3 Ld=normalize(vec3(-.34,-.42,1.)); float q=dot(N,Ld)/Ld.z, tilt=1.-N.z;
+    float li=q<1.?1.-.33*pow(1.-max(q,0.),1.2):1.+.05*min(1.,(q-1.)*4.);
+    li-=.07*tilt*tilt;
+    float sh=shadow(vP+N*uSz.x*.004,uSz.x*(.014+.05*tilt))*(1.-.5*tilt);
+    vec3 col=t.rgb*li*(1.-sh*uDark*.92);
+    col+=t.a*.05*pow(max(0.,1.-abs(q-1.18)*3.),2.)*smoothstep(.01,.2,tilt);
+    o=vec4(min(col,vec3(t.a)),t.a);
+  }`;
+  function init(){
+    cv = document.createElement('canvas'); cv.className = 'glsheet'; cv.setAttribute('aria-hidden', 'true');
+    gl = cv.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
+    if (!gl){ off = true; return; }
+    cv.addEventListener('webglcontextlost', () => fail({ message: 'context lost' }));
+    aniso = gl.getExtension('EXT_texture_filter_anisotropic');
+    prog = gl.createProgram();
+    [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]].forEach(([k, s]) => { const h = gl.createShader(k); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(h)); gl.attachShader(prog, h); });
+    gl.linkProgram(prog); if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+    gl.useProgram(prog);
+    ['uSz', 'uS', 'uD', 'uBias', 'uL', 'uView', 'uRig', 'uMir', 'uPass', 'uF', 'uB', 'uSh', 'uDark', 'uN'].forEach(n => { U[n] = gl.getUniformLocation(prog, n); });
+    gl.uniform1i(U.uF, 0); gl.uniform1i(U.uB, 1); gl.uniform1i(U.uSh, 2);
+    const buf = d => { const vao = gl.createVertexArray(); gl.bindVertexArray(vao); const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(d), gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); return { vao, b, n: d.length / 3 }; };
+    const g = [], nx = 72, ny = 40;
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++){ const x = i / nx, X = (i + 1) / nx, y = j / ny - .5, Y = (j + 1) / ny - .5; g.push(x, y, 0, X, y, 0, x, Y, 0, x, Y, 0, X, y, 0, X, Y, 0); }
+    grid = buf(g); quad = buf([-1, -1, 0, 1, -1, 0, -1, 1, 0, -1, 1, 0, 1, -1, 0, 1, 1, 0]); edges = buf(new Array(54).fill(0));
+    smap = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, smap); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, SM, SM);
+    [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D, k, v));
+    sfbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, sfbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, smap, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.frontFace(gl.CW); gl.depthFunc(gl.LEQUAL); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  }
+  let quad = null;
+  function place(){
+    if (off || !gl) return;
+    gen++; tex.forEach(t => { if (t.hi) gl.deleteTexture(t.hi); if (t.lo) gl.deleteTexture(t.lo); }); tex.clear();
+    W = pw; H = book.offsetHeight; M = mode === 'spread' ? Math.ceil(W / 33 * 1.25) : 0;
+    S = Math.min(2, window.devicePixelRatio || 1); mx = Math.round(W * .34); my = Math.round(H * .2);
+    const w = (mode === 'spread' ? 2 * W : W) + 2 * mx, h = H + 2 * my;
+    cv.width = Math.round(w * S); cv.height = Math.round(h * S);
+    cv.style.cssText = `left:${-mx}px;top:${-my}px;width:${w}px;height:${h}px;display:none`;
+    book.append(cv); view = [w / 2, h / 2, mode === 'spread' ? 0 : W / 2, persp];
+    const u = W / (W + M), t = W / 33 * .085, e = [];
+    [[u, -.5, u, .5], [0, -.5, u, -.5], [0, .5, u, .5]].forEach(([a, b, c, d]) => e.push(a, b, -t, c, d, -t, a, b, t, a, b, t, c, d, -t, c, d, t));
+    gl.bindBuffer(gl.ARRAY_BUFFER, edges.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, new Float32Array(e));
+    if (styleURI) restyle();
+    later(500);
+  }
+  let view = [1, 1, 0, 1];
+  function setup(lf){
+    const p = prog01(lf), q = shape(lf, p);
+    gl.uniform3f(U.uS, q.s0, q.l, q.phi); gl.uniform2f(U.uD, q.ca, q.sa); gl.uniform1f(U.uMir, lf.mir ? 1 : 0);
+    gl.uniform3f(U.uRig, lf.rigid ? 1 : 0, clamp(-lf.angle * RAD, 0, Math.PI), 0);
+    gl.uniform2f(U.uBias, .004 + .016 * (L - lf.i) / L, .004 + .016 * lf.i / L);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, pick(lf, false)); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, pick(lf, true));
+  }
+  function body(lf, pass){
+    const T = W / 33 * .085, g = clamp(-lf.angle * RAD, 0, Math.PI);
+    gl.bindVertexArray(grid.vao); gl.uniform1i(U.uPass, pass);
+    if (!lf.rigid || pass === 1){ gl.drawArrays(gl.TRIANGLES, 0, grid.n); return; }
+    gl.enable(gl.CULL_FACE);
+    gl.cullFace(gl.BACK); gl.uniform3f(U.uRig, 1, g, T); gl.drawArrays(gl.TRIANGLES, 0, grid.n);
+    gl.cullFace(gl.FRONT); gl.uniform3f(U.uRig, 1, g, -T); gl.drawArrays(gl.TRIANGLES, 0, grid.n);
+    gl.disable(gl.CULL_FACE); gl.uniform3f(U.uRig, 1, g, 0); gl.uniform1i(U.uPass, 3); gl.bindVertexArray(edges.vao); gl.drawArrays(gl.TRIANGLES, 0, 18);
+  }
+  function draw(only){
+    dirty = false; if (off || !gl) return;
+    const up = [...bending].filter(lf => lf.gl);
+    if (!up.length){ if (!only && cv.style.display !== 'none') cv.style.display = 'none'; return; }
+    const now = performance.now(), dt = clamp(now - lastT, 0, 40); lastT = now;
+    up.forEach(lf => { lf.al += (lf.alT - lf.al) * (1 - Math.exp(-dt / (drag && drag.lf === lf ? 55 : 170))); });
+    cv.style.display = 'block';
+    gl.useProgram(prog); gl.uniform3f(U.uSz, W, H, M); gl.uniform2f(U.uL, LX, LY); gl.uniform4f(U.uView, ...view); gl.uniform1f(U.uDark, .42); gl.uniform1i(U.uN, up.length > 3 ? 9 : mode === 'single' ? 12 : 20);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, sfbo); gl.viewport(0, 0, SM, SM); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.clearDepth(1); gl.clear(gl.DEPTH_BUFFER_BIT);
+    up.forEach(lf => { setup(lf); body(lf, 1); });
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, smap);
+    gl.enable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.uniform1i(U.uPass, 2); gl.bindVertexArray(quad.vao); gl.drawArrays(gl.TRIANGLES, 0, 6);
+    gl.enable(gl.DEPTH_TEST);
+    up.sort((a, b) => a.angle > -90 && b.angle > -90 ? b.i - a.i : a.i - b.i).forEach(lf => { setup(lf); body(lf, 0); });
+  }
+  let warm = false;
+  function warmUp(){
+    const lf = leaves[Math.min(pos, L - 1)]; if (warm || !can(lf)) return; warm = true;
+    const a = lf.angle; lf.mir = false; lf.al = lf.alT = 0; lf.gl = true; lf.angle = -40; bending.add(lf);
+    try { draw(); gl.finish(); } finally { bending.delete(lf); lf.gl = false; lf.alT = null; lf.angle = a; draw(); }
+  }
+  const touch = () => { if (!dirty){ dirty = true; queueMicrotask(() => { try { draw(); } catch (e){ fail(e); } }); } };
+
+  /* ---------- the book's side ---------- */
+  const seen = lf => (lf.angle <= -90);
+  /* before a page leaves the pile its plate is held still and photographed as it is now; true once that is done */
+  function prep(lf){
+    if (off || !styleURI) return true;
+    if (lf.gl) return true;
+    if (coming && performance.now() - coming.t < 140) return false;
+    if (!lf.shot){
+      const back = seen(lf), t = tex.get(id(lf, back)), lies = lf.i === pos || lf.i === pos - 1 || lf.wasTop;
+      if (!lies || (t && t.hi && !t.stale && !(!back && hasSpec(lf)))) return true;
+      lf.shot = { t: performance.now(), done: false }; lf.el.classList.add('held');
+      const s = lf.shot; shoot(lf, back, true).then(() => { s.done = true; }, fail);
+    }
+    return lf.shot.done || performance.now() - lf.shot.t > 160;
+  }
+  /* a jump: the page it will land on is photographed sharply before the first sheet lifts */
+  let coming = null;
+  function expect(lf, back){
+    if (off || !styleURI || !lf) return;
+    const t = tex.get(id(lf, back)); if (t && t.hi && !t.stale) return;
+    const c = coming = { t: performance.now() }; shoot(lf, back, true).then(() => { if (coming === c) coming = null; }, fail);
+  }
+  function release(lf){ lf.shot = null; lf.el.classList.remove('held'); }
+  const can = lf => !off && !!styleURI && !!pick(lf, false) && !!pick(lf, true);
+  function on(lf){
+    lf.gl = true; lf.mir = lf.angle <= -90; lf.rigid = PAPER.rigid.test(lf.front.className) || PAPER.rigid.test(lf.back.className);
+    if (lf.alT === undefined || lf.alT === null) lf.alT = SLANT + .05 * Math.sin(lf.i * 2.4);
+    lf.al = lf.alT; lf.el.classList.add('aloft'); touch();
+  }
+  function offLeaf(lf){
+    lf.gl = false; lf.alT = null; lf.wasTop = false; lf.el.classList.remove('aloft');
+    /* a plate that has been running goes stale once it is covered */
+    const t = tex.get('f' + lf.i); if (t && hasSpec(lf)) { t.stale = t.staleLo = true; }
+    release(lf); touch(); later(700);
+  }
+  function stale(){ tex.forEach((t, k) => { const lf = leaves[+k.slice(1)]; if (k[0] === 'f' && lf && hasSpec(lf)) t.stale = t.staleLo = true; }); later(1300); }
+  async function start(){
+    if (off) return;
+    try {
+      init(); if (off) return;
+      place(); await document.fonts.ready; await new Promise(r => setTimeout(r, 300)); await loadFonts(); restyle(); later(50);
+      matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { restyle(); place(); });
+      new MutationObserver(() => { restyle(); place(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    } catch (e){ fail(e); }
+  }
+  return { start, place, expect, touch, prep, release, can, on, off: offLeaf, stale, solve, where, later, get ready(){ return !off && !!styleURI; }, get state(){ return { off, spent, fonts: faces.map(f => f[0]), tex: tex.size, hi: [...tex.values()].filter(t => t.hi).length, lo: [...tex.values()].filter(t => t.lo).length }; }, restless: lf => Math.abs(lf.alT - lf.al) > .004 };
+})();
 
 /* the bend follows a damped spring towards a target set by where the sheet is and who is moving it */
 function stepBend(lf, now){
@@ -1657,7 +1988,7 @@ function castGrad(F, H, spine, deg){
   return `linear-gradient(${deg}deg,${stops.join(',')})`;
 }
 function frameFx(){
-  const air = [...new Set([...bending, ...[...active].filter(lf => lf.started), ...(drag && drag.started ? [drag.lf] : [])])].sort((p, q) => p.i - q.i);
+  const air = [...new Set([...bending, ...[...active].filter(lf => lf.started), ...(drag && drag.started ? [drag.lf] : [])])].filter(lf => !lf.gl).sort((p, q) => p.i - q.i);
   const want = new Map();
   if (air.length){
     /* a sheet close under another sits in its shade */
@@ -1666,7 +1997,7 @@ function frameFx(){
       lf.oc = over && (over.angle > -90) === (lf.angle > -90) ? .24 * (1 - smooth(0, 55, Math.abs(over.angle - lf.angle))) * Math.abs(Math.cos(lf.angle * RAD)) : 0;
     });
     /* the page lying open on each side takes its shadow from the sheet nearest to it */
-    const up = new Set(air); let R = null, Lv = null;
+    const up = new Set([...air, ...bending]); let R = null, Lv = null;
     for (const lf of leaves){
       if (up.has(lf) || skipped.has(lf)) continue;
       if (lf.angle <= -90) Lv = lf; else if (!R) R = lf;
@@ -1685,10 +2016,12 @@ function fxLoop(now){
     const lf = drag.lf, dt = clamp(now - (drag.ft || now - 16), 1, 40), was = lf.angle; drag.ft = now;
     lf.angle += (drag.aim - lf.angle) * (1 - Math.exp(-dt / PAPER.follow));
     lf.v = (lf.v || 0) * .5 + (lf.angle - was) / dt * .5;
+    if (!lf.gl && !lf.segs && SHEET.prep(lf)) bendOn(lf);
     if (!lf.segs) paint(lf);
   }
   for (const lf of bending){
     if (active.has(lf)) continue;
+    if (lf.gl){ if ((drag && drag.lf === lf) || SHEET.restless(lf)){ paint(lf); busy = true; } continue; }
     if (lf.calm && !(drag && drag.lf === lf)) continue;
     stepBend(lf, now); paint(lf); busy = true;
   }
@@ -1731,7 +2064,8 @@ stage.addEventListener('wheel', e => {
     lf.el.style.zIndex = airZ(lf); lf.el.style.transform = 'translate(0,0)'; lf.dep.style.opacity = '0'; lf.el.style.visibility = ''; lf.el.classList.remove('buried');
     const under = leaves[fwd ? pos + 1 : pos - 2]; if (under) under.el.classList.remove('buried');
     grab.style.display = 'block';
-    bendOn(lf); wantFar(lf); lf.env = 1; kickFx();
+    if (!SHEET.ready || SHEET.prep(lf)){ bendOn(lf); wantFar(lf); }
+    lf.env = 1; kickFx();
   }
   const d = drag, mag = Math.abs(dx);
   d.acc += d.fwd ? dx : -dx;
@@ -1795,6 +2129,7 @@ function build(newMode, newPos){
 
 const airZ = lf => lf.angle > -90 ? 1000 + L - lf.i : 2000 + lf.i;
 function paint(lf){
+  if (lf.gl){ SHEET.touch(); return; }
   const a = lf.angle;
   if (a < 0 && a > -180) lf.el.style.zIndex = airZ(lf);
   lf.flip.style.transform = (!lf.segs && (a === 0 || a === -180)) ? `rotateY(${a}deg)` : `perspective(${persp.toFixed(0)}px) rotateY(${a.toFixed(2)}deg)`;
@@ -1826,8 +2161,10 @@ function animate(lf, to, delay = 0, dur = 1150){
   if (Math.abs(gap) > .5 && v * dur / gap > 3) dur = 3 * gap / v;
   lf.dur = Math.max(16, dur);
   lf.v0 = Math.abs(gap) > .5 ? clamp(v * lf.dur / gap, -5, 3) : 0;
+  /* a hand lifts a corner at once; the curl does not wait for the whole page to gather speed */
+  if (!lf.v && Math.abs(gap) > 120 && SHEET.can(lf)) lf.v0 = 1.05;
   lf.el.style.transform = 'translate(0,0)'; lf.dep.style.opacity = '0'; lf.el.style.visibility = ''; lf.el.classList.remove('buried');
-  if (!delay) limber(lf);
+  if (!delay && SHEET.prep(lf)) limber(lf);
   active.add(lf);
   if (!raf) raf = requestAnimationFrame(tick);
 }
@@ -1842,6 +2179,7 @@ function tick(now){
   if (late > 0) due.slice(1).forEach(lf => { if (lf.quick) lf.t0 += late; });
   for (const lf of [...active]){
     if (now < lf.t0) continue;
+    if (!lf.started && !SHEET.prep(lf)){ lf.t0 = now; continue; }
     if (!lf.started){
       /* the clock starts on the first painted frame, so preparing the sheet never eats into the lift */
       lf.started = true; lf.t0 = now; limber(lf);
@@ -1854,7 +2192,7 @@ function tick(now){
     lf.v = gap * turnRate(k, lf.v0) / lf.dur;
     if (lf.segs){ stepBend(lf, now); lf.env = (lf.to === 0 || lf.to === -180) ? 1 - smooth(.7, 1, k) : 1; }
     paint(lf);
-    if (k >= 1){ lf.angle = lf.to; lf.v = 0; if (lf.segs && (lf.to === 0 || lf.to === -180)) bendOff(lf); paint(lf); active.delete(lf); settle(lf); setDown(lf); }
+    if (k >= 1){ lf.angle = lf.to; lf.v = 0; if ((lf.segs || lf.gl) && (lf.to === 0 || lf.to === -180)) bendOff(lf); paint(lf); active.delete(lf); settle(lf); setDown(lf); }
   }
   frameFx();
   if (active.size) raf = requestAnimationFrame(tick); else { showSkipped(); if (restLater) atRest(); }
@@ -1886,23 +2224,30 @@ function goTo(t){
   clearPeek(true);
   if (t === pos) return;
   const dir = Math.sign(t - pos), n = Math.abs(t - pos);
-  showSkipped();
-  const to = dir > 0 ? -180 : 0, turns = Math.min(n, RIFFLE[mode]), show = new Set();
-  for (let j = 0; j < turns; j++) show.add(turns > 1 ? Math.round(j * (n - 1) / (turns - 1)) : 0);
+  const hid = [...skipped]; showSkipped();
+  if (n > 1 && !reduced) SHEET.expect(dir > 0 ? leaves[t - 1] : leaves[t], dir > 0);
+  const to = dir > 0 ? -180 : 0, list = [];
+  const inPath = lf => dir > 0 ? lf.i >= pos && lf.i < t : lf.i < pos && lf.i >= t;
+  hid.forEach(lf => { if (inPath(lf) && lf.angle !== to) setInstant(lf, to); });
+  for (let j = 0; j < n; j++){ const lf = leaves[dir > 0 ? pos + j : pos - 1 - j]; if (lf.angle === to) setInstant(lf, to); else list.push(lf); }
+  /* sheets already in the air all turn; of the rest, a spread of them stands in for the pile */
+  const up = list.filter(lf => lf.angle !== 0 && lf.angle !== -180), rest = list.filter(lf => !up.includes(lf)), m = Math.min(rest.length, Math.max(2, RIFFLE[mode] - up.length)), show = new Set(up), turns = up.length + m;
+  for (let j = 0; j < m; j++) show.add(rest[m > 1 ? Math.round(j * (rest.length - 1) / (m - 1)) : 0]);
   /* the page being covered keeps its print until it is covered, and so does every sheet that lands on the way */
   const under = leaves[dir > 0 ? pos - 1 : pos]; if (under && n > 1 && !reduced) kept.add(under);
-  for (let j = 0, o = 0, wait = 0, carrier = null; j < n; j++){
-    const lf = leaves[dir > 0 ? pos + j : pos - 1 - j];
+  let o = 0, wait = 0, carrier = null;
+  for (const lf of list){
     if (reduced) setInstant(lf, to);
-    else if (show.has(j)){
+    else if (show.has(lf)){
       lf.quick = n > 1; if (n > 1) kept.add(lf);
       animate(lf, to, wait, n > 1 ? RIFFLE.turn : PAPER.rigid.test(lf.front.className + ' ' + lf.back.className) ? 1250 : 1150);
       /* the thumb starts slowly, runs, and slows again for the last sheets */
       const c = turns > 2 ? Math.sin(Math.PI * o / (turns - 2)) : 0;
-      wait += RIFFLE.wide - (RIFFLE.wide - RIFFLE.tight) * c; o++; carrier = lf;
+      wait += up.includes(lf) ? 45 : RIFFLE.wide - (RIFFLE.wide - RIFFLE.tight) * c; o++; carrier = lf;
     }
     else tuck(lf, to, carrier);
   }
+  if (!reduced) leaves[dir > 0 ? pos : pos - 1].wasTop = true;
   /* the red edge of the pile thins and thickens over the whole riffle, not in one step */
   book.style.setProperty('--riffle', n > 1 && !reduced ? (RIFFLE.turn + turns * 80) + 'ms' : '');
   pos = t;
@@ -1916,6 +2261,7 @@ function goPage(p){ goTo(pageToPos(mode, clamp(p, 0, PAGES.length - 1))); }
 function atRest(){
   restLater = false;
   leaves.forEach(lf => {
+    if (lf.shot && !lf.gl && !active.has(lf) && !(drag && (drag.lf === lf || drag.ready === lf))) SHEET.release(lf);
     depth(lf);
     const fi = lf.i !== pos, bi = !(mode === 'spread' && lf.i === pos - 1);
     if (lf.front.inert !== fi) lf.front.inert = fi;
@@ -1962,6 +2308,7 @@ function applyCured(){
   book.querySelectorAll('[data-e]').forEach(el => el.classList.toggle('cured', cured.has(el.dataset.e)));
   book.querySelectorAll('[data-cure]').forEach(b => b.setAttribute('aria-pressed', cured.has(b.dataset.cure) ? 'true' : 'false'));
   updateKill();
+  SHEET.stale();
 }
 
 /* kill the slop: cure every specimen at once */
@@ -2025,7 +2372,7 @@ book.addEventListener('pointerdown', e => {
   const now = performance.now();
   drag = {id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: now, front: f.classList.contains('front'), started: false, lf: null, fwd: true, p: 0, lx: e.clientX, lt: now, vx: 0, row: !!row};
   const lf = mode === 'single' || drag.front ? leaves[pos] : leaves[pos - 1];
-  if (lf && pos < maxPos() + (drag.front ? 0 : 1) && !active.has(lf)){ drag.ready = lf; bendOn(lf); wantFar(lf); }
+  if (lf && pos < maxPos() + (drag.front ? 0 : 1) && !active.has(lf)){ drag.ready = lf; if (SHEET.ready) SHEET.prep(lf); else { bendOn(lf); wantFar(lf); } }
 });
 window.addEventListener('pointermove', e => {
   if (!drag || e.pointerId !== drag.id) return;
@@ -2047,10 +2394,37 @@ window.addEventListener('pointermove', e => {
     drag.r = mode === 'spread' ? clamp(Math.abs(drag.x0 - (br.left + br.width / 2)), pw * .45, pw) : pw * .55;
     active.delete(lf); lf.started = false;
     lf.el.style.zIndex = airZ(lf); lf.el.style.transform = 'translate(0,0)'; lf.dep.style.opacity = '0'; lf.el.style.visibility = ''; lf.el.classList.remove('buried');
-    bendOn(lf); wantFar(lf); lf.env = 1; kickFx();
+    /* where the paper is held, measured from the spine and from the middle of the page */
+    const cx = br.left + (mode === 'spread' ? br.width / 2 : 0);
+    drag.cx = cx; drag.u = clamp((drag.fwd || mode === 'single' ? 1 : -1) * (drag.x0 - cx), pw * .3, pw); drag.v = clamp(drag.y0 - (br.top + br.height / 2), -br.height / 2, br.height / 2);
+    drag.lean = .42 * drag.v / (br.height / 2); drag.p0 = drag.fwd ? -lf.angle / 180 : 1 + lf.angle / 180;
+    if (!lf.gl) lf.alT = drag.lean;
+    if (!SHEET.ready || SHEET.prep(lf)){ bendOn(lf); wantFar(lf); }
+    lf.env = 1; kickFx();
     const under = leaves[drag.fwd ? pos + 1 : pos - 2]; if (under) under.el.classList.remove('buried');
     grab.style.display = 'block';
     try { book.setPointerCapture(e.pointerId); } catch (err) {}
+  }
+  if (drag.lf.gl || (SHEET.ready && !drag.lf.segs)){
+    /* the paper under the finger stays under the finger, and the roll turns to face the way it is pulled */
+    const lf = drag.lf, sd = drag.fwd ? 1 : -1, half = pw * .5;
+    if (!lf.gl && SHEET.prep(lf)) bendOn(lf);
+    const gx = sd * (drag.x1 - drag.cx), px = sd * (e.clientX - drag.cx), pull = gx - px, up = drag.y0 - e.clientY, far = Math.hypot(pull, up);
+    if (mode === 'single' && !drag.fwd){
+      /* on a phone the last page comes back in from beyond the spine: its edge runs to meet the finger, then stays under it */
+      const go = Math.max(0, e.clientX - drag.x1), at = drag.x1 - drag.cx;
+      drag.p = go ? SHEET.solve(lf, pw, drag.v, -(px * -1 - (at + pw) * (1 - smooth(0, pw * .3, go)))) : 0;
+    }
+    else {
+      const raw = clamp(Math.atan2(up, Math.max(pull, pw * .04)), -1, 1), w = smooth(0, half * .5, far);
+      lf.alT = clamp(drag.lean * (1 - w * .55) + raw * w, -.95, .95);
+      drag.p = pull <= 0 ? 0 : SHEET.solve(lf, drag.u, drag.v, drag.u - pull);
+    }
+    drag.p = Math.max(drag.p, drag.p0 * (1 - smooth(0, half * .5, far)));
+    drag.aim = drag.fwd ? -180 * drag.p : -180 * (1 - drag.p);
+    const t = performance.now();
+    drag.vx = (e.clientX - drag.lx) / Math.max(1, t - drag.lt); drag.lx = e.clientX; drag.lt = t;
+    return;
   }
   /* the point under the finger stays under the finger: it swings on a circle around the spine */
   const p = Math.acos(clamp(1 - Math.max(0, drag.c0 + (drag.fwd ? drag.x1 - e.clientX : e.clientX - drag.x1) / drag.r), -1, 1)) / Math.PI;
@@ -2060,13 +2434,14 @@ window.addEventListener('pointermove', e => {
   drag.vx = (e.clientX - drag.lx) / Math.max(1, now - drag.lt); drag.lx = e.clientX; drag.lt = now;
 });
 /* touched but not turned: lay the sheet flat again */
-function unready(d){ const lf = d.ready; if (lf && !active.has(lf) && (lf.angle === 0 || lf.angle === -180)) bendOff(lf); }
+function unready(d){ const lf = d.ready; if (lf && !active.has(lf) && !lf.gl) SHEET.release(lf); if (lf && !active.has(lf) && (lf.angle === 0 || lf.angle === -180)) bendOff(lf); }
 function endDrag(e, cancel){
   if (!drag || e.pointerId !== drag.id) return;
   const d = drag; drag = null;
   grab.style.display = 'none';
   if (!d.started){
     if (d.row || cancel || performance.now() - d.t0 > 700){ unready(d); return; }
+    { const r = book.getBoundingClientRect(), v = clamp((e.clientY - r.top) / r.height * 2 - 1, -1, 1), lf = leaves[d.front ? pos : pos - 1]; if (lf && !lf.gl) lf.alT = .16 + .3 * v; else if (lf) lf.alT = clamp(lf.alT, -.45, .45); }
     if (mode === 'spread') d.front ? next() : prev();
     else { const r = book.getBoundingClientRect(); (e.clientX - r.left) < r.width * .3 ? prev() : next(); }
     return;
@@ -2074,6 +2449,7 @@ function endDrag(e, cancel){
   handOff = false;
   if (d.row) noClickUntil = performance.now() + 400;
   const lf = d.lf;
+  if (lf.gl) lf.alT = clamp(lf.alT, -.45, .45); else if (SHEET.can(lf)) bendOn(lf);
   const fling = d.fwd ? d.vx < -.45 : d.vx > .45;
   const commit = !cancel && (d.p > .3 || (fling && d.p > .04));
   if (commit){
@@ -2091,7 +2467,8 @@ window.addEventListener('pointercancel', e => endDrag(e, true));
 
 /* corner peek on hover */
 let peekLf = null, handOff = true;
-function peek(lf, ang){
+function peek(lf, ang, lean){
+  if (lf && lean !== undefined){ lf.alT = lean; if (peekLf === lf) kickFx(); }
   if (peekLf === lf) return;
   clearPeek(false);
   if (!lf || active.has(lf)) return;
@@ -2110,8 +2487,10 @@ book.addEventListener('pointermove', e => {
   const r = book.getBoundingClientRect(), x = (e.clientX - r.left) / r.width;
   if (x > .1 && x < .9) handOff = true;
   if (!handOff){ clearPeek(false); return; }
-  if (x > .925 && pos < L) peek(leaves[pos], -11);
-  else if (x < .075 && pos > 0) peek(leaves[pos - 1], -169);
+  /* the corner nearest the hand curls towards it; along the edge the whole side lifts */
+  const v = clamp((e.clientY - r.top) / r.height * 2 - 1, -1, 1), lean = Math.sign(v) * .8 * smooth(.45, .85, Math.abs(v)) + .14 * (1 - Math.abs(v));
+  if (x > .925 && pos < L) peek(leaves[pos], -11, lean);
+  else if (x < .075 && pos > 0) peek(leaves[pos - 1], -169, lean);
   else clearPeek(false);
 });
 book.addEventListener('pointerleave', () => { if (!drag) handOff = true; clearPeek(false); });
@@ -2181,15 +2560,17 @@ function layout(again){
   const pl = book.querySelector('.plate');
   if (pl && pl.clientWidth) book.style.setProperty('--ss', (pl.clientWidth / 640).toFixed(4));
   fitHeadwords();
+  SHEET.place();
 }
 let rz = 0;
 window.addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(layout); });
 layout();
+SHEET.start();
 
 /* an invitation to open, once */
 setTimeout(() => { if (!touched && pos === 0 && !reduced){ peek(leaves[0], -16); setTimeout(() => { if (!touched) clearPeek(false); }, 700); } }, 1600);
 
-window.__almanack = { goTo, goPage, get pos(){ return pos; }, get mode(){ return mode; }, get leaves(){ return leaves; }, get active(){ return active.size; }, maxPos, toggleCure, toggleKill, fitHeadwords, get bending(){ return bending.size; }, dbg(){ return { drag: drag ? { started: drag.started, i: drag.lf && drag.lf.i } : null, peek: peekLf ? peekLf.i : null, pos }; }, pose(i, a, b){ const lf = leaves[i]; bendOn(lf); lf.angle = a; if (lf.segs){ lf.B = b; lf.Bv = 0; lf.env = 1; lf.calm = true; } lf.el.style.zIndex = airZ(lf); lf.el.style.visibility = ''; lf.el.classList.remove('buried'); paint(lf); frameFx(); }, unpose(i){ const lf = leaves[i]; bendOff(lf); lf.angle = lf.i < pos ? -180 : 0; paint(lf); settle(lf); frameFx(); } };
+window.__almanack = { SHEET, dbgOn: bendOn, goTo, goPage, get pos(){ return pos; }, get mode(){ return mode; }, get leaves(){ return leaves; }, get active(){ return active.size; }, maxPos, toggleCure, toggleKill, fitHeadwords, get bending(){ return bending.size; }, dbg(){ return { drag: drag ? { started: drag.started, i: drag.lf && drag.lf.i } : null, peek: peekLf ? peekLf.i : null, pos }; }, pose(i, a, b){ const lf = leaves[i]; bendOn(lf); lf.angle = a; if (lf.segs){ lf.B = b; lf.Bv = 0; lf.env = 1; lf.calm = true; } lf.el.style.zIndex = airZ(lf); lf.el.style.visibility = ''; lf.el.classList.remove('buried'); paint(lf); frameFx(); }, unpose(i){ const lf = leaves[i]; bendOff(lf); lf.angle = lf.i < pos ? -180 : 0; paint(lf); settle(lf); frameFx(); } };
 })();
 </script>
 </body>
