@@ -150,7 +150,8 @@ body.killed .kill .k-off{display:inline-flex}
 .single .front .gut{background:linear-gradient(90deg,rgba(0,0,0,.14),rgba(0,0,0,.03) 2.5%,rgba(255,255,255,.08) 6%,rgba(255,255,255,0) 12%),linear-gradient(180deg,rgba(255,255,255,.05),rgba(0,0,0,0) 25%,rgba(0,0,0,0) 72%,rgba(0,0,0,.035))}
 .shade{opacity:0;background:linear-gradient(90deg,rgba(0,0,0,.30),rgba(0,0,0,.10) 55%,rgba(0,0,0,.20))}
 .back .shade{background:linear-gradient(270deg,rgba(0,0,0,.30),rgba(0,0,0,.10) 55%,rgba(0,0,0,.20))}
-.dragging .face{cursor:grabbing}
+/* the closed hand sits on one clear sheet over everything, so taking hold and letting go restyle nothing in the book */
+.grab{position:fixed;inset:0;z-index:50;cursor:grabbing;display:none}
 /* thin bible paper: the reverse side's print shows through, mirrored and soft */
 .ghost{position:absolute;pointer-events:none;background:rgba(11,12,15,.026);box-shadow:0 0 1.1em .7em rgba(11,12,15,.026)}
 .ghost-tw{position:absolute;pointer-events:none}
@@ -192,7 +193,6 @@ body.killed .kill .k-off{display:inline-flex}
   font-weight:500;font-size:.92em;color:var(--on-desk);opacity:0;transition:opacity .25s;pointer-events:none}
 .tb .tl{left:auto;right:calc(100% + .75em)}
 .tab:hover .tl{opacity:1}
-.dragging .tab .tl{opacity:0}
 
 /* ---------- paper in motion: the turning sheet bends, catches the light and shades the page beneath ---------- */
 .bend{position:absolute;inset:0;transform-style:preserve-3d}
@@ -201,10 +201,10 @@ body.killed .kill .k-off{display:inline-flex}
 .seg .seg{left:100%}
 .sclip{position:absolute;top:0;bottom:0;left:-1.25px;right:-1.25px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .sclip.b{transform:rotateY(180deg)}
-.sclip>.face{position:absolute;top:0;bottom:0;right:auto;transform:none;backface-visibility:visible;-webkit-backface-visibility:visible;cursor:default}
-.lit{position:absolute;inset:0;will-change:opacity}
+.sclip>.ink{position:absolute;inset:0;overflow:hidden;will-change:transform}
+.ink>.face{position:absolute;top:0;bottom:0;right:auto;transform:none;backface-visibility:visible;-webkit-backface-visibility:visible;cursor:default}
+.lit{position:absolute;inset:0;will-change:transform}
 .sclip{isolation:isolate}
-.sclip>.face{will-change:transform}
 .cast{position:absolute;inset:0;pointer-events:none;opacity:0}
 .bent>.face,.bent>.tab{opacity:0}
 /* the covers are boards: give them a thickness you can see while they swing */
@@ -329,7 +329,6 @@ body.killed .strike{transform:scaleY(1)}
 .tr .n{justify-self:end;font-variant-numeric:oldstyle-nums tabular-nums}
 button.tr:hover .w{color:var(--red-text)}
 .rem .tr{grid-template-columns:6.9em minmax(0,1fr);padding:calc(var(--L) * .18) 0}
-a.xref{text-decoration:none}
 .toc .tr,.rem .tr{font-size:var(--t-cap);padding:calc(var(--L) * .035) 0}
 .toc .ttl+.tt,.rem .ttl+.tt{margin-top:var(--L)}
 .rem .tr{grid-template-columns:6.8em minmax(0,1fr)}
@@ -400,7 +399,8 @@ body.m-single .bottom{padding-block:4px 10px}
   background:#08090C;color:#F4F4F5;font:400 13px/1.45 var(--inter);letter-spacing:-.01em;overflow:hidden;text-align:left;text-shadow:none}
 .spec *{box-sizing:border-box}
 .face[inert] .spec,.face[inert] .spec *{animation-play-state:paused!important}
-.sclip .spec *,.bent>.face .spec *{animation-play-state:paused!important}
+.bent>.face .spec *{animation-play-state:paused!important}
+.sclip .spec,.sclip .spec *{animation:none!important;transition:none!important;will-change:auto!important}
 .spec .mono{font-family:var(--mono);letter-spacing:0}
 .s-nav{position:relative;display:flex;align-items:center;justify-content:space-between;padding:20px 28px;z-index:2}
 .s-logo{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;letter-spacing:-.02em}
@@ -832,6 +832,7 @@ body.m-single .bottom{padding-block:4px 10px}
   <div class="letters" id="letters" aria-label="Entries"></div>
   <button class="arrow" id="next" aria-label="Next page"><svg viewBox="0 0 30 12" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M1 6h27.5M23.5 1l5 5-5 5"/></svg></button>
 </footer>
+<div class="grab" id="grab" aria-hidden="true"></div>
 <div class="sr" id="announce" aria-live="polite"></div>
 
 <script>
@@ -1211,7 +1212,7 @@ const ENTRIES = [
   cap: 'A pill, a sparkle, an arrow, a row of chips and a badge on every card.',
   capc: 'Cured. The news is a sentence. The qualities are gone, to be shown in the product.' }
 ];
-/* ---------- ten more habits, found in use rather than in a screenshot; each began as a tip shared on X ---------- */
+/* ---------- ten more habits, found in use rather than in a screenshot---------- */
 ENTRIES.push(
 { id: 'accordion', letter: 'A', hw: 'accordion', say: 'uh-<b>kawr</b>-dee-uhn', pos: 'noun', reg: 'chiefly help pages',
   senses: ['A list of questions whose answers appear all at once, shoving everything below them down the page.',
@@ -1220,7 +1221,7 @@ ENTRIES.push(
   syn: 'the snap, trapdoor, jump cut', opp: 'an opening',
   origin: 'From the German Akkordion, named in Vienna in 1829 for its chords. The instrument has to pass through every width on its way open. The web version skips them.',
   cure: 'Height cannot animate to auto, so animate a grid row from 0fr to 1fr. It opens smoothly at any length.',
-  see: ['queue', 'hairline'], site: 'harbor, help page', src: ['andreaskruszaki', '2132060462565175768'],
+  see: ['queue', 'hairline'], site: 'harbor, help page',
   cap: 'A question is opened and closed. The answer has no beginning and no middle.',
   capc: 'Cured. The same answer, unfolding. The questions below are moved, not thrown.' },
 { id: 'eclipse', letter: 'E', hw: 'eclipse', say: 'ih-<b>klips</b>', pos: 'noun', reg: 'chiefly long pages',
@@ -1230,7 +1231,7 @@ ENTRIES.push(
   syn: 'the overshoot, buried heading', opp: 'a clear landing',
   origin: 'From the Greek ekleipsis, a failing to appear. The heading is there. Something nearer is in front of it.',
   cure: 'Give each heading a scroll-margin-top as tall as the bar, plus a little air. The jump will stop short of it.',
-  see: ['yank', 'accordion'], site: 'ledgerly, home page', src: ['andreaskruszaki', '2125538988945535434'],
+  see: ['yank', 'accordion'], site: 'ledgerly, home page',
   cap: 'Pricing is pressed and the page obeys. The prices arrive without their heading.',
   capc: 'Cured. The page stops a bar’s height sooner, and the heading is the first thing you read.' },
 { id: 'ghost', letter: 'G', hw: 'ghost', say: '<b>gohst</b>', pos: 'noun', reg: 'chiefly copy buttons',
@@ -1240,7 +1241,7 @@ ENTRIES.push(
   syn: 'double exposure, the crossfade', opp: 'one shape',
   origin: 'From the Old English gast, a spirit. Television borrowed it for the pale second picture beside the first, and buttons have since brought it back.',
   cure: 'Blur and shrink each icon a little as it leaves, and keep the swap short. The eye reads one shape changing.',
-  see: ['vanish', 'opacity'], site: 'keyring, new key', src: ['andreaskruszaki', '2129946535303741443'],
+  see: ['vanish', 'opacity'], site: 'keyring, new key',
   cap: 'A copy button turning into a tick. Halfway through it is both, and so it is neither.',
   capc: 'Cured. The same swap through a small blur. One icon becomes the other.' },
 { id: 'lag', letter: 'L', hw: 'lag', say: '<b>lag</b>', pos: 'noun', reg: 'chiefly toolbars',
@@ -1250,7 +1251,7 @@ ENTRIES.push(
   syn: 'the hover tax, slow labels', opp: 'keeping up',
   origin: 'Perhaps from an old children’s word for whoever came last. A tooltip that waits its full turn at every button comes last each time.',
   cure: 'Wait before the first tooltip only. While one is open, show its neighbors at once, with a transition-duration of 0ms.',
-  see: ['queue', 'moat'], site: 'inkwell, editor', src: ['andreaskruszaki', '2131340466368983234'],
+  see: ['queue', 'moat'], site: 'inkwell, editor',
   cap: 'A pointer crosses five buttons. Each name turns up as the pointer is leaving.',
   capc: 'Cured. One short wait, and then every name is there when the pointer is.' },
 { id: 'moat', letter: 'M', hw: 'moat', say: '<b>moht</b>', pos: 'noun', reg: 'chiefly hover cards',
@@ -1260,7 +1261,7 @@ ENTRIES.push(
   syn: 'the gap, dead zone', opp: 'a bridge',
   origin: 'From the Old French mote, a mound. The word slid from the hill to the ditch dug around it. In both cases the aim was to keep people out.',
   cure: 'Bridge it. Give the card an invisible ::before as tall as the gap, so the pointer never leaves.',
-  see: ['lag', 'wash'], site: 'roster, task page', src: ['andreaskruszaki', '2133513789811098029'],
+  see: ['lag', 'wash'], site: 'roster, task page',
   cap: 'The pointer opens a card and sets out for its button. The card closes on the way.',
   capc: 'Cured. The gap now belongs to the card. It is shaded here so you can see it.' },
 { id: 'queue', letter: 'Q', hw: 'queue', say: '<b>kyoo</b>', pos: 'noun', reg: 'chiefly portfolios',
@@ -1270,7 +1271,7 @@ ENTRIES.push(
   syn: 'stop and go, the empty stage', opp: 'overlap',
   origin: 'From the French for a tail, and before that the Latin cauda. It is still the part that arrives last.',
   cure: 'Start the content while the page is still moving, about 60 percent of the way in. Two motions become one.',
-  see: ['accordion', 'lag'], site: 'folio, recent work', src: ['edo_lunardi', '2091644344247730517'],
+  see: ['accordion', 'lag'], site: 'folio, recent work',
   cap: 'The page finishes sliding before its content begins. The bars below show the wait.',
   capc: 'Cured. The bars overlap, and the page is ready to use sooner.' },
 { id: 'radius', letter: 'R', hw: 'radius', say: '<b>rey</b>-dee-uhs', pos: 'noun', reg: 'widespread',
@@ -1280,7 +1281,7 @@ ENTRIES.push(
   syn: 'fat corners, the bulge', opp: 'concentric corners',
   origin: 'From the Latin for the spoke of a wheel. Two rims on one hub need spokes of two lengths.',
   cure: 'Subtract. The inner radius is the outer radius minus the padding between them: calc(60px - 24px).',
-  see: ['container', 'serif'], site: 'cadence, calendar', src: ['andreaskruszaki', '2121909322200523033'],
+  see: ['container', 'serif'], site: 'cadence, calendar',
   cap: 'One radius used for the frame and the tiles. Look at how the violet swells in the corners.',
   capc: 'Cured. The inner corners share a center with the outer one, and the frame is even all the way around.' },
 { id: 'vanish', letter: 'V', hw: 'vanish', say: '<b>van</b>-ish', pos: 'verb & noun', reg: 'chiefly tabs',
@@ -1290,7 +1291,7 @@ ENTRIES.push(
   syn: 'the blink, white on white', opp: 'a clean edge',
   origin: 'From the Latin evanescere, to die away like steam. Conjurors do it on purpose.',
   cure: 'Lay a dark copy of the labels over the pale ones and cut it to the pill with clip-path. Move both together.',
-  see: ['ghost', 'tag'], site: 'tempo, activity', src: ['andreaskruszaki', '2128078975541113296'],
+  see: ['ghost', 'tag'], site: 'tempo, activity',
   cap: 'The pill moves and the words fade to catch up. Watch the one it is passing over.',
   capc: 'Cured. Each letter changes color exactly where the edge of the pill crosses it.' },
 { id: 'wash', letter: 'W', hw: 'wash', say: '<b>wosh</b>', pos: 'noun', reg: 'chiefly settings',
@@ -1300,7 +1301,7 @@ ENTRIES.push(
   syn: 'the blue smear, stray selection', opp: 'a dry label',
   origin: 'From the painter’s wash, a thin coat of color laid over a whole area. This one is laid by the browser, over whatever was under your finger.',
   cure: 'Set user-select to none on buttons, tabs and toggles. Leave it alone on anything a person might want to copy.',
-  see: ['moat', 'opacity'], site: 'chime, settings', src: ['andreaskruszaki', '2126262003090006393'],
+  see: ['moat', 'opacity'], site: 'chime, settings',
   cap: 'A setting is switched off and on again. The word beside it takes the blame.',
   capc: 'Cured. The same two clicks. Only the switch reacts.' },
 { id: 'yank', letter: 'Y', hw: 'yank', say: '<b>yangk</b>', pos: 'noun & verb', reg: 'chiefly command menus',
@@ -1310,7 +1311,7 @@ ENTRIES.push(
   syn: 'the treadmill, list lurch', opp: 'a moving highlight',
   origin: 'Origin unknown, which is also how it feels from the keyboard.',
   cure: 'Move the highlight and hold the list still. Call scrollIntoView with block set to nearest, and it scrolls only at the edge.',
-  see: ['eclipse', 'lag'], site: 'dispatch, command menu', src: ['gabriell_lab', '2133562172168962364'],
+  see: ['eclipse', 'lag'], site: 'dispatch, command menu',
   cap: 'The down arrow is pressed eight times. The highlight never moves, and everything else does.',
   capc: 'Cured. The highlight walks down the list, and the list moves only when it runs out of room.' }
 );
@@ -1412,8 +1413,7 @@ function buildPages(){
        <p class="sense"><span class="snum">2</span>${hy(tie(e.senses[1]))}</p>
        <blockquote class="use">“${hy(tie(e.usage))}”</blockquote>
        <p class="app">${lab('Origin')} ${hy(tie(e.origin))}</p>
-       <p class="app">${lab('Synonyms')} ${hy(set(e.syn))}. ${lab('Opposite')} ${hy(set(e.opp))}. ${lab('See also')} <span class="xrefs">${e.see.map(xref).join(', ')}</span>.</p>${e.src ? `
-       <p class="app">${lab('After')} a design engineering tip by <a class="xref" href="https://x.com/${e.src[0]}/status/${e.src[1]}" target="_blank" rel="noopener">@${e.src[0]}</a> on X.</p>` : ''}
+       <p class="app">${lab('Synonyms')} ${hy(set(e.syn))}. ${lab('Opposite')} ${hy(set(e.opp))}. ${lab('See also')} <span class="xrefs">${e.see.map(xref).join(', ')}</span>.</p>
        ${fo(f)}</div>`});
     P.push({id: e.id + '-plate', kind: 'plate', label: 'Specimen ' + e.letter, m, html:
       `<div class="pg platepg" data-e="${e.id}">
@@ -1434,7 +1434,6 @@ function buildPages(){
     `<div class="pg col">
        <h2 class="ttl">Colophon</h2>
        <p class="tx">${hy(set('This book contains no italics, rules, bordered boxes, faded text or numbered sections. Every one you find is a specimen, pressed between the leaves and labelled as such.'))}</p>
-       <p class="tx">${hy(set('Ten of the words grew out of design engineering tips shared on X by @andreaskruszaki, @edo_lunardi and @gabriell_lab. The tips are theirs, and each entry links to its own. The words, the specimens and any mistakes are ours.'))}</p>
        <p class="tx">${lab('Forecast for 2027.')} ${hy(set('Winter, gradients clearing from the top down. Spring, scattered italics, heaviest over headlines. Summer, a front of bordered cards moving in from the component libraries. Autumn, breaking up wherever someone writes a plain sentence.'))}</p>
        <div class="imp">
          <p>${set('Set in Archivo, by Omnibus-Type, and Source Serif, by Adobe. Printed in two inks, black and dictionary red, on thin bible paper, and bound in red linen.')}</p>
@@ -1455,13 +1454,14 @@ const SPREAD_LABELS = ['Open the book', 'Title page', 'Contents', ...ENTRIES.map
 /* ===================== engine ===================== */
 const book = document.getElementById('book');
 const stage = document.getElementById('stage');
+const grab = document.getElementById('grab');
 const where = document.getElementById('where');
 const prevBtn = document.getElementById('prev');
 const nextBtn = document.getElementById('next');
 const lettersEl = document.getElementById('letters');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const cured = new Set();
-let mode = null, leaves = [], pos = 0, L = 0, zc = 0, pw = 600, persp = 2400, touched = false;
+let restLater = false, mode = null, leaves = [], pos = 0, L = 0, zc = 0, pw = 600, persp = 2400, touched = false;
 const active = new Set();
 let raf = 0;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -1492,39 +1492,46 @@ function stripFractions(n){
 /* one strip's view of one side of the sheet: a clipped copy of the page plus its own light.
    The folds lean, more so towards the edge, so the lower corner leads as it does when a hand lifts it.
    t0 and t1 are the lean of the strip's two folds, in pixels from foot to head. */
-function stripClip(face, back, x, w, W, t0, t1){
+function stripClip(still, back, x, w, W, t0, t1){
   const o = 1.25, bw = w + (t0 + t1) / 2 + 2 * o;
   const c = document.createElement('div'); c.className = back ? 'sclip b' : 'sclip f';
   const pts = [[t0, 0], [bw, 0], [bw - t1, 100], [0, 100]].map(([px, py]) => `${(back ? bw - px : px).toFixed(2)}px ${py}%`);
   c.style.cssText = `left:${(-t0 / 2 - o).toFixed(2)}px;width:${bw.toFixed(2)}px;right:auto;clip-path:polygon(${pts.join(',')})`;
-  const f = face.cloneNode(true);
-  f.removeAttribute('role'); f.removeAttribute('aria-label'); f.removeAttribute('inert');
+  const f = still.cloneNode(true), ink = document.createElement('div'); ink.className = 'ink';
   f.style.cssText = `left:${(back ? x + w + t1 / 2 + o - W : t0 / 2 + o - x).toFixed(2)}px;width:${W}px`;
-  f.querySelectorAll(':scope>.shade,:scope>.cast').forEach(e => e.remove());
+  ink.append(f);
   const l = document.createElement('div'); l.className = 'lit';
-  c.append(f, l);
+  c.append(ink, l);
   return { c, l };
 }
 function addSide(lf, back){
   if (!lf.segs || (back ? lf.hasB : lf.hasF)) return;
-  const W = lf.segW, face = back ? lf.back : lf.front, clips = [];
+  const W = lf.segW, still = stillOf(back ? lf.back : lf.front);
   lf.segs.forEach(s => {
-    const { c, l } = stripClip(face, back, s.x0 * W, s.f * W, W, s.t0, s.t1);
-    s.seg.insertBefore(c, s.seg.firstChild); clips.push(c);
+    const { c, l } = stripClip(still, back, s.x0 * W, s.f * W, W, s.t0, s.t1);
+    s.seg.insertBefore(c, s.seg.firstChild);
     if (back) s.lB = l; else s.lF = l;
   });
   if (back) lf.hasB = true; else lf.hasF = true;
-  if (lf.bendEl.isConnected) keepTime(face, clips);
 }
-/* a moving specimen must not start over when its page is lifted: its copies pick up at the same moment */
-function keepTime(face, clips){
-  if (!face.getAnimations) return;
-  const all = [...face.querySelectorAll('.spec *')], at = new Map();
-  if (!all.length) return;
-  face.getAnimations({ subtree: true }).forEach(a => { const i = all.indexOf(a.effect.target); if (i >= 0 && a.animationName) at.set(i + a.animationName, a.currentTime); });
-  if (!at.size) return;
-  clips.forEach(c => { const els = [...c.querySelectorAll('.spec *')];
-    c.getAnimations({ subtree: true }).forEach(a => { const t = at.get(els.indexOf(a.effect.target) + a.animationName); if (t != null) a.currentTime = t; }); });
+/* a still of the page, taken once and shared by all its strips. A moving specimen is held at the moment the page is
+   lifted, with its current look written in, so the strips have nothing left to animate while they bend */
+const HELD = ['transform', 'opacity', 'filter', 'clipPath', 'color', 'backgroundColor', 'gridTemplateRows', 'boxShadow', 'offsetDistance'];
+function stillOf(face){
+  const f = face.cloneNode(true);
+  f.removeAttribute('role'); f.removeAttribute('aria-label'); f.removeAttribute('inert');
+  f.querySelectorAll(':scope>.shade,:scope>.cast').forEach(e => e.remove());
+  if (face.getAnimations){
+    const from = [...face.querySelectorAll('.spec *')], to = [...f.querySelectorAll('.spec *')], done = new Set();
+    if (from.length) face.getAnimations({ subtree: true }).forEach(a => {
+      const el = a.effect && a.effect.target, i = from.indexOf(el);
+      if (i < 0 || a.effect.pseudoElement || done.has(i)) return;
+      done.add(i);
+      const cs = getComputedStyle(el);
+      HELD.forEach(k => { to[i].style[k] = cs[k]; });
+    });
+  }
+  return f;
 }
 function bendOn(lf){
   if (lf.segs || !paperLeaf(lf)) return;
@@ -1638,7 +1645,8 @@ function castFor(lf){
   return { Fr, Hr, Fl, Hl, spine: .16 * s * s };
 }
 function castGrad(F, H, spine, deg){
-  const a = .42 * (1 - Math.exp(-H * 10)) * (1 - .38 * Math.min(1, H)), s = .03 + .42 * H;
+  /* the shade gathers as the sheet reaches out over the page: a tall sheet just past the spine casts next to none */
+  const a = .42 * (1 - Math.exp(-H * 10)) * (1 - .38 * Math.min(1, H)) * smooth(0, .5, F), s = .03 + .42 * H;
   const xs = new Set([0, .02, .05, .09, .14, .2, 1]);
   [-.01, 0, .004, .01, .02, .035, .06, .1, .15, .22, .32, .45].forEach(d => { const x = F + d * (d > 0 ? s / .12 : 1); if (x > 0 && x < 1) xs.add(+x.toFixed(4)); });
   const stops = [...xs].sort((p, q) => p - q).map(x => {
@@ -1691,7 +1699,7 @@ let wheelEnd = 0, wheelQuiet = 0;
 function wheelRelease(){
   clearTimeout(wheelEnd);
   if (!drag || !drag.wheel) return;
-  const d = drag; drag = null; book.classList.remove('dragging');
+  const d = drag; drag = null; grab.style.display = 'none';
   const lf = d.lf;
   if (d.p > .3 || (d.p > .06 && d.fling)){
     pos += d.fwd ? 1 : -1;
@@ -1719,7 +1727,7 @@ stage.addEventListener('wheel', e => {
     active.delete(lf); lf.started = false;
     lf.el.style.zIndex = 1000 + (++zc); lf.el.style.transform = 'translate(0,0)'; lf.dep.style.opacity = '0'; lf.el.style.visibility = ''; lf.el.classList.remove('buried');
     const under = leaves[fwd ? pos + 1 : pos - 2]; if (under) under.el.classList.remove('buried');
-    book.classList.add('dragging');
+    grab.style.display = 'block';
     bendOn(lf); wantFar(lf); lf.env = 1; kickFx();
   }
   const d = drag, mag = Math.abs(dx);
@@ -1751,7 +1759,7 @@ function pageToPos(m, p){ return m === 'spread' ? (p === 0 ? 0 : Math.floor((p +
 function currentPage(){ return mode === 'spread' ? (pos === 0 ? 0 : 2 * pos - 1) : pos; }
 
 function build(newMode, newPos){
-  mode = newMode; active.clear(); skipped.clear(); kept.clear(); peekLf = null; bending.clear(); castOn.clear(); if (drag && drag.wheel){ clearTimeout(wheelEnd); drag = null; }
+  mode = newMode; active.clear(); skipped.clear(); kept.clear(); peekLf = null; bending.clear(); castOn.clear(); if (drag && drag.wheel){ clearTimeout(wheelEnd); drag = null; grab.style.display = 'none'; }
   book.className = 'book notr ' + mode;
   document.body.classList.toggle('m-single', mode === 'single');
   book.innerHTML = '<div class="ribbon"></div><div class="bshadow"></div>' + (mode === 'spread' ? '<div class="edge l"></div><div class="edge r"></div><div class="hb t"></div><div class="hb b"></div>' : '');
@@ -1840,7 +1848,7 @@ function tick(now){
     if (k >= 1){ lf.angle = lf.to; lf.v = 0; if (lf.segs && (lf.to === 0 || lf.to === -180)) bendOff(lf); paint(lf); active.delete(lf); settle(lf); }
   }
   frameFx();
-  if (active.size) raf = requestAnimationFrame(tick); else showSkipped();
+  if (active.size) raf = requestAnimationFrame(tick); else { showSkipped(); if (restLater) atRest(); }
 }
 /* a long jump turns a few sheets and carries the rest along unseen; they appear once the last sheet has landed */
 const skipped = new Set(), kept = new Set();
@@ -1874,6 +1882,17 @@ const next = () => goTo(pos + 1);
 const prev = () => goTo(pos - 1);
 function goPage(p){ goTo(pageToPos(mode, clamp(p, 0, PAGES.length - 1))); }
 
+/* the housekeeping a reader never sees waits until the sheet has landed, so nothing interrupts the hand letting go */
+function atRest(){
+  restLater = false;
+  leaves.forEach(lf => {
+    depth(lf);
+    const fi = lf.i !== pos, bi = !(mode === 'spread' && lf.i === pos - 1);
+    if (lf.front.inert !== fi) lf.front.inert = fi;
+    if (lf.back.inert !== bi) lf.back.inert = bi;
+  });
+  try { const h = '#' + (mode === 'spread' ? SPREAD_IDS[pos] : PAGES[pos].id); if (location.hash !== h) history.replaceState(null, '', h); } catch (e) {}
+}
 function afterMove(instant){
   if (instant) book.classList.add('notr');
   const sx = mode === 'spread' ? (pos === 0 ? -.5 : pos === L ? .5 : 0) : 0;
@@ -1888,13 +1907,12 @@ function afterMove(instant){
     book.querySelector('.edge.r').style.setProperty('--t', closed ? 0 : (T * rp / n).toFixed(3));
   }
   leaves.forEach(lf => {
-    if (!active.has(lf)) depth(lf);
-    lf.front.inert = lf.i !== pos;
-    lf.back.inert = !(mode === 'spread' && lf.i === pos - 1);
+    /* the pages in view are readied now; the ones still underneath are drawn once the sheet is down */
+    if (!active.has(lf) && (!active.size || lf.i === pos || lf.i === pos - 1)) depth(lf);
   });
   book.classList.toggle('closed', mode === 'spread' && (pos === 0 || pos === L));
   updateUI();
-  try { const h = '#' + (mode === 'spread' ? SPREAD_IDS[pos] : PAGES[pos].id); if (location.hash !== h) history.replaceState(null, '', h); } catch (e) {}
+  if (active.size) restLater = true; else atRest();
 }
 function currentEntry(){
   if (mode === 'spread') return pos >= 3 && pos < 3 + ENTRIES.length ? pos - 3 : -1;
@@ -1976,47 +1994,54 @@ book.addEventListener('pointerdown', e => {
   const f = e.target.closest('.face'); if (!f) return;
   const now = performance.now();
   drag = {id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: now, front: f.classList.contains('front'), started: false, lf: null, fwd: true, p: 0, lx: e.clientX, lt: now, vx: 0, row: !!row};
+  const lf = mode === 'single' || drag.front ? leaves[pos] : leaves[pos - 1];
+  if (lf && pos < maxPos() + (drag.front ? 0 : 1) && !active.has(lf)){ drag.ready = lf; bendOn(lf); wantFar(lf); }
 });
 window.addEventListener('pointermove', e => {
   if (!drag || e.pointerId !== drag.id) return;
   const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
   if (!drag.started){
-    if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)){ drag = null; return; }
+    if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)){ unready(drag); drag = null; return; }
     if (Math.abs(dx) < 8) return;
     if (dx < 0 && (mode === 'single' || drag.front) && pos < maxPos()){ drag.lf = leaves[pos]; drag.fwd = true; }
     else if (dx > 0 && (mode === 'single' || !drag.front) && pos > 0){ drag.lf = leaves[pos - 1]; drag.fwd = false; }
-    else { drag = null; return; }
+    else { unready(drag); drag = null; return; }
+    if (drag.ready !== drag.lf) unready(drag);
     touched = true;
     clearPeek(true); showSkipped();
     drag.started = true;
     const lf = drag.lf, br = book.getBoundingClientRect();
     drag.aim = lf.angle;
+    drag.c0 = 1 - Math.cos((drag.fwd ? -lf.angle : 180 + lf.angle) * RAD);
+    drag.x1 = e.clientX;
     drag.r = mode === 'spread' ? clamp(Math.abs(drag.x0 - (br.left + br.width / 2)), pw * .45, pw) : pw * .55;
     active.delete(lf); lf.started = false;
     lf.el.style.zIndex = 1000 + (++zc); lf.el.style.transform = 'translate(0,0)'; lf.dep.style.opacity = '0'; lf.el.style.visibility = ''; lf.el.classList.remove('buried');
     bendOn(lf); wantFar(lf); lf.env = 1; kickFx();
     const under = leaves[drag.fwd ? pos + 1 : pos - 2]; if (under) under.el.classList.remove('buried');
-    book.classList.add('dragging');
+    grab.style.display = 'block';
     try { book.setPointerCapture(e.pointerId); } catch (err) {}
   }
   /* the point under the finger stays under the finger: it swings on a circle around the spine */
-  const p = Math.acos(clamp(1 - Math.max(0, (drag.fwd ? -dx : dx) - 8) / drag.r, -1, 1)) / Math.PI;
+  const p = Math.acos(clamp(1 - Math.max(0, drag.c0 + (drag.fwd ? drag.x1 - e.clientX : e.clientX - drag.x1) / drag.r), -1, 1)) / Math.PI;
   drag.p = p;
   drag.aim = drag.fwd ? -180 * p : -180 * (1 - p);
   const now = performance.now();
   drag.vx = (e.clientX - drag.lx) / Math.max(1, now - drag.lt); drag.lx = e.clientX; drag.lt = now;
 });
+/* touched but not turned: lay the sheet flat again */
+function unready(d){ const lf = d.ready; if (lf && !active.has(lf) && (lf.angle === 0 || lf.angle === -180)) bendOff(lf); }
 function endDrag(e, cancel){
   if (!drag || e.pointerId !== drag.id) return;
   const d = drag; drag = null;
-  book.classList.remove('dragging');
+  grab.style.display = 'none';
   if (!d.started){
-    if (d.row) return;
-    if (cancel || performance.now() - d.t0 > 700) return;
+    if (d.row || cancel || performance.now() - d.t0 > 700){ unready(d); return; }
     if (mode === 'spread') d.front ? next() : prev();
     else { const r = book.getBoundingClientRect(); (e.clientX - r.left) < r.width * .3 ? prev() : next(); }
     return;
   }
+  handOff = false;
   if (d.row) noClickUntil = performance.now() + 400;
   const lf = d.lf;
   const fling = d.fwd ? d.vx < -.45 : d.vx > .45;
@@ -2035,7 +2060,7 @@ window.addEventListener('pointerup', e => endDrag(e, false));
 window.addEventListener('pointercancel', e => endDrag(e, true));
 
 /* corner peek on hover */
-let peekLf = null;
+let peekLf = null, handOff = true;
 function peek(lf, ang){
   if (peekLf === lf) return;
   clearPeek(false);
@@ -2053,11 +2078,13 @@ book.addEventListener('pointermove', e => {
   if (e.pointerType !== 'mouse' || drag || mode !== 'spread') return;
   if (e.target.closest('button:not(.tr)')){ clearPeek(false); return; }
   const r = book.getBoundingClientRect(), x = (e.clientX - r.left) / r.width;
+  if (x > .1 && x < .9) handOff = true;
+  if (!handOff){ clearPeek(false); return; }
   if (x > .925 && pos < L) peek(leaves[pos], -11);
   else if (x < .075 && pos > 0) peek(leaves[pos - 1], -169);
   else clearPeek(false);
 });
-book.addEventListener('pointerleave', () => clearPeek(false));
+book.addEventListener('pointerleave', () => { if (!drag) handOff = true; clearPeek(false); });
 
 /* keys */
 window.addEventListener('keydown', e => {

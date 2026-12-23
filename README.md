@@ -17,7 +17,3 @@ Then open http://localhost:4173.
 - Drag a page or use the arrow keys to turn it.
 - Press a letter to open its entry.
 - Press K to kill the slop in every specimen at once.
-
-## Credits
-
-Ten entries grew out of design engineering tips shared on X by [@andreaskruszaki](https://x.com/andreaskruszaki), [@edo_lunardi](https://x.com/edo_lunardi) and [@gabriell_lab](https://x.com/gabriell_lab). Each of those entries links to the original post.
