@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="A dictionary of ten AI design habits, with specimens, cures and cross-references. By Pixelup.">
+<meta name="description" content="A dictionary of twenty AI design habits, with specimens, cures and cross-references. By Pixelup.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="The Almanack of AI Design Slop">
-<meta property="og:description" content="A dictionary of ten AI design habits, with specimens, cures and cross-references. By Pixelup.">
+<meta property="og:description" content="A dictionary of twenty AI design habits, with specimens, cures and cross-references. By Pixelup.">
 <meta name="twitter:card" content="summary">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23bf3427'/%3E%3Cpath d='M10 10l12 12M22 10L10 22' stroke='%23f6f1e7' stroke-width='4'/%3E%3C/svg%3E">
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
@@ -182,7 +182,7 @@ body.killed .kill .k-off{display:inline-flex}
 .single .ep-sheet{left:0;right:.55em}
 
 /* thumb index */
-.tab{position:absolute;left:100%;width:1.15em;height:2.1em;margin:0;border:0;padding:0 .2em 0 0;
+.tab{position:absolute;left:100%;width:1.1em;height:1.8em;margin:0;border:0;padding:0 .2em 0 0;
   background:var(--tab);color:var(--tab-ink);border-radius:0 1.25em 1.25em 0;display:grid;place-items:center;cursor:pointer;
   backface-visibility:hidden;-webkit-backface-visibility:hidden;font:500 1em/1 var(--sans);transition:background-color .25s,color .25s}
 .tab.tb{transform:rotateY(180deg);border-radius:1.25em 0 0 1.25em;padding:0 0 0 .2em}
@@ -329,11 +329,16 @@ body.killed .strike{transform:scaleY(1)}
 .tr .n{justify-self:end;font-variant-numeric:oldstyle-nums tabular-nums}
 button.tr:hover .w{color:var(--red-text)}
 .rem .tr{grid-template-columns:6.9em minmax(0,1fr);padding:calc(var(--L) * .18) 0}
+a.xref{text-decoration:none}
+.toc .tr,.rem .tr{font-size:var(--t-cap);padding:calc(var(--L) * .035) 0}
+.toc .ttl+.tt,.rem .ttl+.tt{margin-top:var(--L)}
+.rem .tr{grid-template-columns:6.8em minmax(0,1fr)}
 /* ---------- one page at a time (phones) ---------- */
 body.m-single .brand .long{display:none}
 body.m-single .brand .short{display:inline}
 body.m-single .where{display:none}
-body.m-single .letters{display:flex}
+body.m-single .letters{display:grid;grid-template-columns:repeat(10,minmax(0,1fr))}
+body.m-single .letters button{height:29px}
 body.m-single .bottom{gap:2px;justify-content:space-between}
 body.m-single .arrow{width:38px;flex:none}
 body.m-single .hd-r{gap:16px}
@@ -346,9 +351,10 @@ body.m-single .bottom{padding-block:4px 10px}
 .single .xref{padding:.25em 0;margin:-.25em 0}
 .single .snum{width:1.4em;margin-left:-1.4em;padding-right:.5em}
 .single .cure{padding:.45em 0;margin-top:0}
-.single .tr{grid-template-columns:7.1em minmax(0,1fr) 1.6em;padding:.3em 0}
+.single .toc .tr{grid-template-columns:6.4em minmax(0,1fr) 1.6em;padding:.12em 0;font-size:1em}
 .single .tr .d{font-size:var(--t-cap)}
-.single .rem .tr{grid-template-columns:7.1em minmax(0,1fr)}
+.single .rem .tr{grid-template-columns:6.5em minmax(0,1fr);padding:.06em 0;font-size:1em}
+.single .rem .tr .d{line-height:1.25}
 .single .tp-t{margin-top:calc(var(--L) * 2);font-size:calc(var(--t-head) * .84)}
 /* covers */
 .single .vbox{top:2.2em;bottom:2.2em;right:1.6em}
@@ -366,7 +372,8 @@ body.m-single .bottom{padding-block:4px 10px}
 .single.sh1 .pg{--pt:1.8em}
 .single.sh1 .hl+.sense,.single.sh1 .ttl+.tx,.single.sh1 .ttl+.tt{margin-top:var(--L)}
 .single.sh1 .cure-t{margin-top:calc(var(--L) * .6)}
-.single.sh1 .tr{padding:.22em 0}
+.single.sh1 .toc .tr{padding:.05em 0}
+.single.sh1 .rem .tr{padding:.04em 0}
 .book.single.sh2{--t-head:2.3em}
 .single.sh2 .pg{--pt:1.3em;--pb:1em}
 .single.sh2 .plate{width:min(100%, 18.9em)}
@@ -376,7 +383,9 @@ body.m-single .bottom{padding-block:4px 10px}
 .single.sh2 .cap{margin-top:calc(var(--L) * .4)}
 .single.sh2 .cure-t{margin-top:calc(var(--L) * .45)}
 .single.sh2 .ft{padding-top:calc(var(--L) * .5)}
-.single.sh2 .tr{padding:.12em 0}
+.single.sh2 .toc .tr,.single.sh2 .rem .tr{padding:0;font-size:.94em;line-height:1.3}
+.single.sh2 .rem .tr .d{line-height:1.2}
+.single.sh2 .toc .tt+.tt{margin-top:.3em}
 @media (max-width: 380px){ .bar .kill{padding:0 11px;font-size:12.5px} body.m-single .hd-r{gap:12px} }
 @media (prefers-reduced-motion: reduce){
   .lift{animation:none}
@@ -391,6 +400,7 @@ body.m-single .bottom{padding-block:4px 10px}
   background:#08090C;color:#F4F4F5;font:400 13px/1.45 var(--inter);letter-spacing:-.01em;overflow:hidden;text-align:left;text-shadow:none}
 .spec *{box-sizing:border-box}
 .face[inert] .spec,.face[inert] .spec *{animation-play-state:paused!important}
+.sclip .spec *,.bent>.face .spec *{animation-play-state:paused!important}
 .spec .mono{font-family:var(--mono);letter-spacing:0}
 .s-nav{position:relative;display:flex;align-items:center;justify-content:space-between;padding:20px 28px;z-index:2}
 .s-logo{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;letter-spacing:-.02em}
@@ -619,6 +629,184 @@ body.m-single .bottom{padding-block:4px 10px}
 .st-badge{position:absolute;top:12px;right:12px;font-size:9.5px;padding:2px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.15);color:#D4D4D8;background:rgba(255,255,255,.05)}
 .st-badge.hot{background:linear-gradient(90deg,#7C3AED,#2563EB);border-color:transparent;color:#fff}
 .st-badge.soon{color:#FBBF24;border-color:rgba(251,191,36,.35);background:rgba(251,191,36,.08)}
+
+/* =====================================================================
+   SPECIMENS IN USE. These ten act out a habit on a loop, with a pointer.
+   ===================================================================== */
+.spec .cur{position:absolute;left:0;top:0;width:28px;height:28px;z-index:9;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6))}
+.z-h{position:absolute;left:44px;top:92px;font-size:32px;font-weight:600;letter-spacing:-.035em;line-height:1.1}
+.z-s{position:absolute;left:44px;top:134px;font-size:14px;color:#A1A1AA}
+
+/* A: accordion */
+.za-l{position:absolute;left:44px;right:44px;top:182px;display:flex;flex-direction:column;gap:10px}
+.za-i{background:#14151C;border-radius:16px;padding:0 22px}
+.za-q{display:flex;justify-content:space-between;align-items:center;height:62px;font-size:18px;font-weight:500;letter-spacing:-.02em}
+.za-q svg{width:16px;height:16px;color:#A1A1AA}
+.za-a{display:grid;grid-template-rows:1fr;animation:zaSnap 5s infinite}
+.za-a>div{overflow:hidden;min-height:0}
+.za-a p{margin:0;padding:0 60px 22px 0;font-size:15px;line-height:1.55;color:#A1A1AA}
+.za .za-c{transform:rotate(180deg);animation:zaCSnap 5s infinite}
+.za.cured .za-a{animation-name:zaGlide}
+.za.cured .za-c{animation-name:zaCGlide}
+.za .cur{transform:translate(360px,212px);animation:zaCur 5s infinite}
+@keyframes zaSnap{0%,17.9%{grid-template-rows:0fr}18%,63.9%{grid-template-rows:1fr}64%,100%{grid-template-rows:0fr}}
+@keyframes zaGlide{0%,18%{grid-template-rows:0fr;animation-timing-function:cubic-bezier(.3,0,.1,1)}28%,64%{grid-template-rows:1fr;animation-timing-function:cubic-bezier(.3,0,.1,1)}73%,100%{grid-template-rows:0fr}}
+@keyframes zaCSnap{0%,17.9%{transform:none}18%,63.9%{transform:rotate(180deg)}64%,100%{transform:none}}
+@keyframes zaCGlide{0%,18%{transform:none}28%,64%{transform:rotate(180deg)}73%,100%{transform:none}}
+@keyframes zaCur{0%{transform:translate(480px,510px)}14%{transform:translate(360px,212px)}17%{transform:translate(360px,212px) scale(.82)}20%,61%{transform:translate(360px,212px)}63%{transform:translate(360px,212px) scale(.82)}66%{transform:translate(360px,212px)}84%,100%{transform:translate(480px,510px)}}
+
+/* E: eclipse */
+.ze-bar{position:absolute;left:0;right:0;top:0;height:68px;z-index:3;background:#1B1C25;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.ze-bar .s-logo{position:absolute;left:28px;top:24px}
+.ze-bar .s-cta{position:absolute;right:28px;top:18px}
+.ze-bar .t{position:absolute;top:18px;width:84px;height:32px;line-height:32px;text-align:center;border-radius:9px;font-size:13px;color:#A1A1AA}
+.ze-bar .on{color:#fff;background:rgba(255,255,255,.12);animation:zeOn 5s infinite}
+.ze-doc{position:absolute;left:44px;right:44px;top:0;height:1300px;transform:translateY(-596px);animation:zeUnder 5s infinite}
+.ze.cured .ze-doc{transform:translateY(-508px);animation-name:zeClear}
+.ze-doc h4{position:absolute;left:0;margin:0;font-size:36px;font-weight:600;letter-spacing:-.035em;line-height:1.1}
+.ze-doc p{position:absolute;left:0;margin:0;font-size:15px;line-height:1.6;color:#A1A1AA;max-width:460px}
+.ze-row{position:absolute;left:0;right:0;height:52px;padding:0 20px;border-radius:12px;background:#14151C;display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:500}
+.ze-row span{color:#A1A1AA;font-weight:400}
+.ze .cur{transform:translate(352px,36px);animation:zeCur 5s infinite}
+@keyframes zeOn{0%,15.9%{background:transparent;color:#A1A1AA}16%,88%{background:rgba(255,255,255,.12);color:#fff}92%,100%{background:transparent;color:#A1A1AA}}
+@keyframes zeUnder{0%,17%{transform:translateY(0);animation-timing-function:cubic-bezier(.4,0,.1,1)}31%,87%{transform:translateY(-596px);animation-timing-function:cubic-bezier(.4,0,.2,1)}96%,100%{transform:translateY(0)}}
+@keyframes zeClear{0%,17%{transform:translateY(0);animation-timing-function:cubic-bezier(.4,0,.1,1)}31%,87%{transform:translateY(-508px);animation-timing-function:cubic-bezier(.4,0,.2,1)}96%,100%{transform:translateY(0)}}
+@keyframes zeCur{0%{transform:translate(470px,470px)}13%{transform:translate(352px,36px)}15%{transform:translate(352px,36px) scale(.82)}18%,40%{transform:translate(352px,36px)}58%,100%{transform:translate(470px,470px)}}
+
+/* G: ghost */
+.zg-b{position:absolute;left:215px;top:200px;width:210px;height:210px;border-radius:44px;background:#191A22}
+.zg-b svg{position:absolute;left:55px;top:55px;width:100px;height:100px;fill:none;stroke:#F4F4F5;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.zg-k{position:absolute;left:0;right:0;top:436px;text-align:center;font-size:15px;color:#A1A1AA}
+.zg .one{opacity:.5;animation:zgA 4s linear infinite}
+.zg .two{opacity:.5;animation:zgB 4s linear infinite}
+.zg.cured .one{opacity:0;animation:zgC 4s ease-in-out infinite}
+.zg.cured .two{opacity:1;animation:zgD 4s ease-in-out infinite}
+.zg .cur{transform:translate(350px,345px);animation:zgCur 4s infinite}
+@keyframes zgA{0%,21%{opacity:1}39%,69%{opacity:0}87%,100%{opacity:1}}
+@keyframes zgB{0%,21%{opacity:0}39%,69%{opacity:1}87%,100%{opacity:0}}
+@keyframes zgC{0%,21%{opacity:1;filter:blur(0);transform:none}30%,69%{opacity:0;filter:blur(9px);transform:scale(.7)}80%,100%{opacity:1;filter:blur(0);transform:none}}
+@keyframes zgD{0%,21%{opacity:0;filter:blur(9px);transform:scale(.7)}32%,69%{opacity:1;filter:blur(0);transform:none}78%,100%{opacity:0;filter:blur(9px);transform:scale(.7)}}
+@keyframes zgCur{0%{transform:translate(520px,500px)}16%{transform:translate(350px,345px)}20%{transform:translate(350px,345px) scale(.82)}24%,60%{transform:translate(350px,345px)}78%,100%{transform:translate(520px,500px)}}
+
+/* L: lag */
+.zl-d{position:absolute;left:44px;right:44px;top:402px;font-size:17px;line-height:1.65;color:#A1A1AA}
+.zl-t{position:absolute;left:138px;top:290px;width:364px;height:84px;border-radius:22px;background:#191A22}
+.zl-b{position:absolute;top:10px;width:64px;height:64px;border-radius:14px;display:grid;place-items:center;font-size:22px;animation:zlHot 6s infinite}
+.zl-b svg{width:22px;height:22px}
+.zl-p{position:absolute;top:-54px;left:50%;padding:8px 14px;border-radius:10px;background:#FAFAFA;color:#09090B;font-size:14px;font-weight:500;line-height:20px;white-space:nowrap;opacity:0;transform:translateX(-50%);animation:zlLate 6s infinite;animation-delay:inherit}
+.zl.cured .zl-p{animation-name:zlNow}
+.zl.cured .zl-b:first-child .zl-p{animation-name:zlFirst}
+.zl.cured .zl-b:nth-child(2) .zl-p{opacity:1}
+.zl .cur{transform:translate(252px,338px);animation:zlCur 6s infinite}
+@keyframes zlHot{0%,5%{background:transparent}6%,17.5%{background:rgba(255,255,255,.12)}19%,100%{background:transparent}}
+@keyframes zlLate{0%,13%{opacity:0}16.5%{opacity:.9}18%,100%{opacity:0}}
+@keyframes zlFirst{0%,10.5%{opacity:0}12.5%,19.4%{opacity:1}19.5%,100%{opacity:0}}
+@keyframes zlNow{0%,5.4%{opacity:0}5.5%,19.4%{opacity:1}19.5%,100%{opacity:0}}
+@keyframes zlCur{0%{transform:translate(60px,510px)}6%,17%{transform:translate(182px,338px)}20%,31%{transform:translate(252px,338px)}34%,45%{transform:translate(322px,338px)}48%,59%{transform:translate(392px,338px)}62%,73%{transform:translate(462px,338px)}86%,100%{transform:translate(570px,510px)}}
+
+/* M: moat */
+.zm-w{position:absolute;left:44px;top:226px;font-size:18px;color:#A1A1AA;line-height:44px}
+.zm-n{position:absolute;left:156px;top:226px;height:44px;line-height:44px;padding:0 16px;border-radius:12px;background:#1B1C25;font-size:18px;font-weight:500;animation:zmChip 5s infinite}
+.zm-c{position:absolute;left:156px;top:300px;width:396px;height:112px;border-radius:22px;background:#1F202B;box-shadow:0 24px 60px rgba(0,0,0,.55);opacity:0;animation:zmGone 5s infinite}
+.zm-av{position:absolute;left:22px;top:28px;width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#A78BFA,#60A5FA);display:grid;place-items:center;font-weight:600;font-size:18px;color:#0B0B12}
+.zm-i{position:absolute;left:94px;top:32px;font-size:17px;font-weight:600;line-height:24px}
+.zm-i span{display:block;font-weight:400;font-size:14px;color:#A1A1AA}
+.zm-m{position:absolute;right:22px;top:34px;height:44px;line-height:44px;padding:0 18px;border-radius:12px;background:#34364A;font-size:14.5px;font-weight:500}
+.zm-g{position:absolute;left:0;right:0;top:-30px;height:30px;background:repeating-linear-gradient(135deg,rgba(167,139,250,.55) 0 2px,transparent 2px 8px)}
+.zm.cured .zm-c{opacity:1;animation-name:zmStay}
+.zm.cured .zm-n{animation-name:zmHeld}
+.zm.cured .zm-m{animation:zmHit 5s infinite}
+.zm .cur{transform:translate(490px,358px);animation:zmCur 5s infinite}
+@keyframes zmChip{0%,12%{background:#1B1C25}14%,33%{background:#34364A}35%,100%{background:#1B1C25}}
+@keyframes zmHeld{0%,12%{background:#1B1C25}14%,80%{background:#34364A}83%,100%{background:#1B1C25}}
+@keyframes zmGone{0%,14%{opacity:0;transform:translateY(-6px)}18%,34%{opacity:1;transform:none}36%,100%{opacity:0;transform:none}}
+@keyframes zmStay{0%,14%{opacity:0;transform:translateY(-6px)}18%,80%{opacity:1;transform:none}84%,100%{opacity:0;transform:none}}
+@keyframes zmHit{0%,44%{background:#34364A;color:#F4F4F5}46%,78%{background:#FAFAFA;color:#09090B}82%,100%{background:#34364A;color:#F4F4F5}}
+@keyframes zmCur{0%{transform:translate(560px,510px)}13%,29%{transform:translate(230px,250px)}47%,74%{transform:translate(490px,358px)}92%,100%{transform:translate(560px,510px)}}
+
+/* Q: queue */
+.zq-v{position:absolute;left:0;right:0;top:70px;height:404px;overflow:hidden}
+.zq-o{position:absolute;inset:0;padding:30px 44px;font-size:32px;font-weight:600;letter-spacing:-.035em;line-height:1.6;color:#52525B}
+.zq-p{position:absolute;inset:0;background:#191A22;padding:26px 44px;animation:zqPage 5s infinite}
+.zq-p h4{margin:0 0 20px;font-size:30px;font-weight:600;letter-spacing:-.035em;line-height:1.1}
+.zq-g{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.zq-g div{height:138px;border-radius:14px;background:linear-gradient(135deg,#3B3560,#2A3550);padding:14px 16px;font-size:13px;font-weight:500;opacity:0;animation:zqLate 5s infinite}
+.zq-g div:nth-child(2){animation-delay:.1s}.zq-g div:nth-child(3){animation-delay:.2s}.zq-g div:nth-child(4){animation-delay:.3s}
+.zq.cured .zq-g div{opacity:1;animation-name:zqSoon}
+.zq-t{position:absolute;left:44px;right:44px;top:492px;height:64px;font-size:12px;color:#A1A1AA}
+.zq-t span{position:absolute;left:0;line-height:22px}
+.zq-t b{position:absolute;height:14px;border-radius:7px}
+.zq-t .p1{left:140px;top:4px;width:137px;background:#8B5CF6}
+.zq-t .p2{left:291px;top:32px;width:150px;background:#F472B6;transition:left .8s cubic-bezier(.4,0,.2,1),background-color .8s}
+.zq.cured .zq-t .p2{left:222px;background:#4ADE80}
+.zq-t i{position:absolute;left:0;top:-2px;width:1.5px;height:54px;background:#fff;transform:translateX(480px);animation:zqHead 5s linear infinite}
+@keyframes zqPage{0%,10%{transform:translateX(100%);animation-timing-function:cubic-bezier(.4,0,.1,1)}30%,88%{transform:none;animation-timing-function:cubic-bezier(.4,0,.6,1)}97%,100%{transform:translateX(-100%)}}
+@keyframes zqLate{0%,32%{opacity:0;transform:translateY(34px);animation-timing-function:cubic-bezier(.2,.7,.2,1)}48%,99.9%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes zqSoon{0%,22%{opacity:0;transform:translateY(34px);animation-timing-function:cubic-bezier(.2,.7,.2,1)}38%,99.9%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes zqHead{0%{transform:translateX(71px)}60%,100%{transform:translateX(484px)}}
+
+/* R: radius */
+.zr-c{position:absolute;left:70px;top:178px;width:500px;height:296px;border-radius:60px;background:#6D5BD0;padding:24px;display:grid;grid-template-columns:190px 1fr;grid-template-rows:1fr 1fr;gap:14px}
+.zr-c>div{border-radius:60px;background:#0E0F15;transition:border-radius .9s cubic-bezier(.4,0,.2,1)}
+.zr.cured .zr-c>div{border-radius:36px}
+.zr-d{grid-row:1/3;display:grid;place-content:center;text-align:center;font-size:17px;color:#A1A1AA}
+.zr-d b{display:block;font-size:66px;line-height:1.05;font-weight:600;letter-spacing:-.05em;color:#fff}
+.zr-e{display:grid;align-content:center;padding-left:34px;font-size:18px;font-weight:600;letter-spacing:-.02em}
+.zr-e span{font-size:14px;font-weight:400;color:#A1A1AA;letter-spacing:0}
+.zr-c>.zr-b{background:#FAFAFA;color:#09090B;display:grid;place-items:center;font-size:18px;font-weight:600}
+.zr-m{position:absolute;left:70px;right:70px;top:496px;font-size:14px;color:#A1A1AA}
+
+/* V: vanish */
+.zv-t{position:absolute;left:60px;top:196px;width:520px;height:80px;border-radius:24px;background:#191A22}
+.zv-p{position:absolute;left:8px;top:8px;width:168px;height:64px;border-radius:17px;background:#FAFAFA;transform:translateX(84px);animation:zvPill 6s infinite}
+.zv-l{position:absolute;left:8px;top:8px;width:504px;height:64px;display:grid;grid-template-columns:repeat(3,168px);font-size:21px;font-weight:600;letter-spacing:-.02em;line-height:64px;text-align:center;color:#D4D4D8}
+.zv-l span{animation:zv1 6s infinite}
+.zv-l span:nth-child(2){animation-name:zv2}.zv-l span:nth-child(3){animation-name:zv3}
+.zv.cured .zv-l span{animation:none}
+.zv-l.top{color:#09090B;clip-path:inset(0 252px 0 84px round 17px);visibility:hidden;animation:zvClip 6s infinite}
+.zv-l.top span{animation:none}
+.zv.cured .zv-l.top{visibility:visible}
+.zv-c{position:absolute;left:60px;right:60px;bottom:64px;height:180px;display:flex;align-items:flex-end;gap:12px}
+.zv-c i{flex:1;border-radius:8px;background:linear-gradient(#8B5CF6,#3B3560)}
+@keyframes zvPill{0%,10%{transform:none;animation-timing-function:cubic-bezier(.5,0,.3,1)}26%,40%{transform:translateX(168px);animation-timing-function:cubic-bezier(.5,0,.3,1)}56%,70%{transform:translateX(336px);animation-timing-function:cubic-bezier(.5,0,.3,1)}90%,100%{transform:none}}
+@keyframes zvClip{0%,10%{clip-path:inset(0 336px 0 0 round 17px);animation-timing-function:cubic-bezier(.5,0,.3,1)}26%,40%{clip-path:inset(0 168px 0 168px round 17px);animation-timing-function:cubic-bezier(.5,0,.3,1)}56%,70%{clip-path:inset(0 0 0 336px round 17px);animation-timing-function:cubic-bezier(.5,0,.3,1)}90%,100%{clip-path:inset(0 336px 0 0 round 17px)}}
+@keyframes zv1{0%,10%{color:#09090B}26%,86%{color:#D4D4D8}98%,100%{color:#09090B}}
+@keyframes zv2{0%,22%{color:#D4D4D8}35%,40%{color:#09090B}56%,100%{color:#D4D4D8}}
+@keyframes zv3{0%,52%{color:#D4D4D8}65%,70%{color:#09090B}86%,100%{color:#D4D4D8}}
+
+/* W: wash */
+.zw-l{position:absolute;left:44px;right:44px;top:186px;display:flex;flex-direction:column;gap:10px}
+.zw-r{height:80px;border-radius:18px;background:#14151C;padding:0 24px;display:flex;align-items:center;justify-content:space-between;font-size:20px;font-weight:500;letter-spacing:-.02em}
+.zw-s{padding:4px 1px;background:#2F6BFF;animation:zwSel 4s infinite}
+.zw.cured .zw-s{background:transparent;animation:none}
+.zw-g{position:relative;width:60px;height:34px;border-radius:17px;background:#3F3F46}
+.zw-g::before{content:"";position:absolute;left:4px;top:4px;width:26px;height:26px;border-radius:50%;background:#fff}
+.zw-g.on{background:#8B5CF6}.zw-g.on::before{left:30px}
+.zw-g.hot{background:#8B5CF6;animation:zwBg 4s infinite}
+.zw-g.hot::before{display:none}
+.zw-g i{position:absolute;left:4px;top:4px;width:26px;height:26px;border-radius:50%;background:#fff;transform:translateX(26px);animation:zwDot 4s infinite}
+.zw .cur{transform:translate(176px,232px);animation:zwCur 4s infinite}
+@keyframes zwSel{0%,29.9%{background:transparent}30%,86%{background:#2F6BFF}86.1%,100%{background:transparent}}
+@keyframes zwBg{0%,22%{background:#8B5CF6}25%,30%{background:#3F3F46}34%,100%{background:#8B5CF6}}
+@keyframes zwDot{0%,22%{transform:translateX(26px)}25%,30%{transform:none}34%,100%{transform:translateX(26px)}}
+@keyframes zwCur{0%{transform:translate(420px,510px)}18%{transform:translate(176px,232px)}22%{transform:translate(176px,232px) scale(.82)}25%{transform:translate(176px,232px)}29%{transform:translate(176px,232px) scale(.82)}33%,74%{transform:translate(176px,232px)}94%,100%{transform:translate(420px,510px)}}
+
+/* Y: yank */
+.zy-w{position:absolute;left:90px;top:92px;width:460px;height:420px;border-radius:22px;background:#191A22;box-shadow:0 30px 80px rgba(0,0,0,.6);overflow:hidden}
+.zy-s{height:62px;line-height:62px;padding:0 24px;font-size:16px;color:#71717A}
+.zy-v{position:absolute;left:10px;right:10px;top:62px;height:288px;overflow:hidden}
+.zy-h{position:absolute;left:0;right:0;top:0;height:48px;border-radius:12px;background:#4C3D8F}
+.zy-l{position:absolute;left:0;right:0;top:0;transform:translateY(-144px);animation:zyList 6s step-end infinite}
+.zy-l div{height:48px;line-height:48px;padding:0 14px;font-size:16px;font-weight:500;display:flex;justify-content:space-between}
+.zy-l span{color:#71717A;font-size:13px;font-weight:400}
+.zy.cured .zy-l{transform:none;animation-name:zyListC}
+.zy.cured .zy-h{transform:translateY(144px);animation:zyHl 6s step-end infinite}
+.zy-f{position:absolute;left:0;right:0;bottom:0;height:70px;display:flex;align-items:center;gap:12px;padding:0 24px;font-size:13.5px;color:#A1A1AA}
+.zy-k{width:34px;height:34px;border-radius:9px;background:#34364A;color:#fff;display:grid;place-items:center;font-size:16px;animation:zyKey .6s infinite}
+@keyframes zyList{0%{transform:none}10%{transform:translateY(-48px)}20%{transform:translateY(-96px)}30%{transform:translateY(-144px)}40%{transform:translateY(-192px)}50%{transform:translateY(-240px)}60%{transform:translateY(-288px)}70%{transform:translateY(-336px)}80%{transform:translateY(-384px)}90%,100%{transform:none}}
+@keyframes zyListC{0%,50%{transform:none}60%{transform:translateY(-48px)}70%{transform:translateY(-96px)}80%{transform:translateY(-144px)}90%,100%{transform:none}}
+@keyframes zyHl{0%{transform:none}10%{transform:translateY(48px)}20%{transform:translateY(96px)}30%{transform:translateY(144px)}40%{transform:translateY(192px)}50%{transform:translateY(240px)}60%{transform:translateY(240px)}70%{transform:translateY(240px)}80%{transform:translateY(240px)}90%,100%{transform:none}}
+@keyframes zyKey{0%{transform:scale(.84);background:#6D5BD0}40%,100%{transform:none;background:#34364A}}
 </style>
 </head>
 <body>
@@ -626,7 +814,7 @@ body.m-single .bottom{padding-block:4px 10px}
   <button class="brand" data-p="0"><span class="long">The Almanack of AI Design <span class="sl">Slop</span></span><span class="short">The Almanack</span></button>
   <nav class="hd-r" aria-label="Book">
     <button class="lnk" data-p="4">Contents</button>
-    <button class="lnk hide-s" data-p="25">Remedies</button>
+    <button class="lnk hide-s" data-p="45">Remedies</button>
     <button class="kill" id="kill" aria-pressed="false" title="Cure every specimen at once (K)">
       <span class="k-on"><svg viewBox="0 0 11 11" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 1l9 9M10 1l-9 9"/></svg>Kill the slop</span>
       <span class="k-off"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2.2 4.6A4.2 4.2 0 1 1 1.8 7.4"/><path d="M1.4 1.6v3.3h3.3"/></svg>Bring the slop back</span>
@@ -831,6 +1019,85 @@ tag(){
 };
 
 
+/* ---------- specimens in use: each acts out its habit on a loop ---------- */
+const CUR = '<svg class="cur" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2.5l14.5 11-6.6.9 3.7 6.9-2.9 1.5-3.6-7L5 20.3z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+const CHEV = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l5 5 5-5"/></svg>';
+Object.assign(SPECS, {
+accordion(){
+  return `<div class="spec za" data-e="accordion">${nav('harbor', ['Stays', 'Hosts', 'Pricing', 'Help'], 'Book a stay')}
+  <div class="z-h">Before you book</div><div class="z-s">The questions guests ask most.</div>
+  <div class="za-l"><div class="za-i"><div class="za-q">When do I pay?${CHEV.replace('<svg', '<svg class="za-c"')}</div><div class="za-a"><div><p>Half when you book and half a week before you arrive. If the host cancels, all of it comes back to you the same day.</p></div></div></div>
+  ${['Can I bring a dog?', 'Is parking included?', 'How late can I arrive?'].map(q => `<div class="za-i"><div class="za-q">${q}${CHEV}</div></div>`).join('')}</div>${CUR}
+</div>`;
+},
+eclipse(){
+  const rows = [['Solo', '$0'], ['Studio', '$14'], ['Agency', '$32'], ['Company', 'Talk to us']];
+  return `<div class="spec ze" data-e="eclipse"><div class="ze-bar"><div class="s-logo"><span class="s-mark"></span>ledgerly</div><span class="t" style="left:214px">Overview</span><span class="t on" style="left:304px">Pricing</span><span class="t" style="left:394px">Help</span><span class="s-cta">Sign up</span></div>
+  <div class="ze-doc"><h4 style="top:112px">Overview</h4><p style="top:168px">Ledgerly reads your receipts, matches them to your bank and closes the month while you get on with yours.</p>
+  ${['Receipts, read as they land', 'Bank lines, matched by morning', 'Reports your accountant will accept'].map((t, i) => `<div class="ze-row" style="top:${276 + i * 62}px">${t}</div>`).join('')}
+  <h4 style="top:606px">Pricing</h4>${rows.map((r, i) => `<div class="ze-row" style="top:${672 + i * 62}px">${r[0]}<span>${r[1]}</span></div>`).join('')}
+  <p style="top:938px">Per person, per month. Cancel whenever you like.</p><h4 style="top:1010px">Help</h4><p style="top:1066px">Write to us and a person will answer, usually within the hour.</p></div>${CUR}
+</div>`;
+},
+ghost(){
+  return `<div class="spec zg" data-e="ghost">${nav('keyring', ['Keys', 'Usage', 'Billing', 'Docs'], 'New key')}
+  <div class="z-h">Your key is ready</div><div class="z-s">Copy it now. It will not be shown again.</div>
+  <div class="zg-b"><svg class="one" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.500A2.500 2.500 0 0 0 13.500 4h-7A2.500 2.500 0 0 0 4 6.500v7A2.500 2.500 0 0 0 6.500 16H8"/></svg><svg class="two" viewBox="0 0 24 24"><path d="M4.500 12.500l5 5 10-11"/></svg></div>
+  <div class="zg-k">Copy to clipboard</div>${CUR}
+</div>`;
+},
+lag(){
+  const link = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/></svg>';
+  const b = [['<b>B</b>', 'Bold'], ['<span style="transform:skewX(-12deg)">I</span>', 'Slanted'], ['<u>U</u>', 'Underline'], ['<s>S</s>', 'Strike'], [link, 'Add a link']];
+  return `<div class="spec zl" data-e="lag">${nav('inkwell', ['Drafts', 'Shared', 'Archive'], 'Publish')}
+  <div class="z-h">Notes on a slow Tuesday</div><div class="z-s">Edited a moment ago</div>
+  <div class="zl-t">${b.map((x, i) => `<div class="zl-b" style="left:${10 + i * 70}px;animation-delay:${(i * .84 - 6).toFixed(2)}s">${x[0]}<span class="zl-p">${x[1]}</span></div>`).join('')}</div>
+  <div class="zl-d">The meeting was moved twice and then forgotten, which left the whole afternoon free. Nobody has said so out loud, but it was the best meeting of the month.</div>${CUR}
+</div>`;
+},
+moat(){
+  return `<div class="spec zm" data-e="moat">${nav('roster', ['Board', 'People', 'Reports'], 'New task')}
+  <div class="z-h">Fix the export button</div><div class="z-s">Opened this morning, due Friday</div>
+  <div class="zm-w">Assigned to</div><div class="zm-n">Ines Moreau</div>
+  <div class="zm-c"><div class="zm-g yf"></div><div class="zm-av">IM</div><div class="zm-i">Ines Moreau<span>Support lead</span></div><div class="zm-m">Message</div></div>${CUR}
+</div>`;
+},
+queue(){
+  return `<div class="spec zq" data-e="queue">${nav('folio', ['Index', 'Work', 'Studio', 'Contact'], 'Say hello')}
+  <div class="zq-v"><div class="zq-o">Index<br>Work<br>Studio<br>Contact</div><div class="zq-p"><h4>Recent work</h4><div class="zq-g"><div>Harbor</div><div>Ledgerly</div><div>Inkwell</div><div>Keyring</div></div></div></div>
+  <div class="zq-t"><span style="top:0">Page</span><span style="top:28px">Content</span><b class="p1"></b><b class="p2"></b><i></i></div>
+</div>`;
+},
+radius(){
+  return `<div class="spec zr" data-e="radius">${nav('cadence', ['Calendar', 'Rooms', 'Teams'], 'New event')}
+  <div class="z-h">Next on your calendar</div><div class="z-s">One invitation is waiting for you.</div>
+  <div class="zr-c"><div class="zr-d">Thu<b>14</b></div><div class="zr-e">Budget review<span>2:00 to 2:30</span></div><div class="zr-b">Accept</div></div>
+  <div class="zr-m"><span class="xi">Outer 60, padding 24, inner 60</span><span class="yf">Outer 60, padding 24, inner 36</span></div>
+</div>`;
+},
+vanish(){
+  const l = ['Day', 'Week', 'Month'].map(t => `<span>${t}</span>`).join('');
+  return `<div class="spec zv" data-e="vanish">${nav('tempo', ['Activity', 'Goals', 'Team'], 'Share')}
+  <div class="z-h">Hours of deep work</div><div class="z-s">Across the whole team</div>
+  <div class="zv-t"><div class="zv-p"></div><div class="zv-l">${l}</div><div class="zv-l top">${l}</div></div>
+  <div class="zv-c">${[46, 72, 58, 90, 64, 100, 38, 52, 80, 68].map(h => `<i style="height:${h}%"></i>`).join('')}</div>
+</div>`;
+},
+wash(){
+  return `<div class="spec zw" data-e="wash">${nav('chime', ['Inbox', 'Calendar', 'Settings'], 'Upgrade')}
+  <div class="z-h">Notifications</div><div class="z-s">Choose what is worth a buzz.</div>
+  <div class="zw-l"><div class="zw-r"><span>Daily <span class="zw-s">summary</span></span><span class="zw-g hot"><i></i></span></div><div class="zw-r">Mentions<span class="zw-g on"></span></div><div class="zw-r">Product news<span class="zw-g"></span></div></div>${CUR}
+</div>`;
+},
+yank(){
+  const items = [['Create a ticket', 'N'], ['Assign to someone', 'A'], ['Change the status', 'S'], ['Set a due date', 'D'], ['Add a label', 'L'], ['Move to a project', 'M'], ['Copy the link', 'C'], ['Start a timer', 'T'], ['Split in two', 'X'], ['Merge with another', 'G'], ['Mark as blocked', 'B'], ['Follow', 'F'], ['Archive', 'E'], ['Print', 'P'], ['Delete', 'Q']];
+  return `<div class="spec zy" data-e="yank">${nav('dispatch', ['Tickets', 'Queues', 'Reports'], 'Invite')}
+  <div class="zy-w"><div class="zy-s">Type a command</div><div class="zy-v"><div class="zy-h"></div><div class="zy-l">${items.map(i => `<div>${i[0]}<span>${i[1]}</span></div>`).join('')}</div></div>
+  <div class="zy-f"><span class="zy-k">↓</span>Next command</div></div>
+</div>`;
+}
+});
+
 const WM = "<svg class=\"wm\" viewBox=\"0 0 97 16\" role=\"img\" aria-label=\"PIXELUP LABS\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M1.30001 0.336453H7.6533C9.27482 0.336453 10.5329 0.762801 11.4275 1.6155C12.3222 2.45421 12.7695 3.60046 12.7695 5.05424C12.7695 6.49404 12.3222 7.64028 11.4275 8.49298C10.5329 9.3317 9.27482 9.75106 7.6533 9.75106H3.54358V15.2656H1.30001V0.336453ZM3.54358 7.78007H7.61136C8.54793 7.78007 9.26084 7.54942 9.75009 7.08813C10.2393 6.61286 10.484 5.93489 10.484 5.05424C10.484 4.17359 10.2393 3.49562 9.75009 3.02035C9.26084 2.54508 8.54793 2.30744 7.61136 2.30744H3.54358V7.78007ZM16.8738 15.2656H14.6302V0.336453H16.8738V15.2656ZM31.2891 0.336453L26.2987 7.57039L31.5826 15.2656H28.9826L27.0326 12.393C26.2638 11.2747 25.5718 10.2543 24.9568 9.3317C24.0062 10.7296 23.3143 11.75 22.8809 12.393L20.889 15.2656H18.3728L23.6987 7.6333L18.6664 0.336453H21.2664L23.0696 2.97841C23.2374 3.25799 23.5379 3.7053 23.9713 4.32036C24.139 4.58596 24.3417 4.90746 24.5793 5.28489C24.831 5.64833 24.9707 5.85102 24.9987 5.89296C25.1385 5.6693 25.7955 4.69079 26.9697 2.95745L28.7939 0.336453H31.2891ZM43.7313 0.336453V2.34937H35.3231V6.56393H42.9345V8.53492H35.3231V13.2527H43.6684V15.2656H33.0795V0.336453H43.7313ZM47.7933 0.336453V13.2527H55.1111V15.2656H45.5497V0.336453H47.7933ZM66.4309 14.0495C65.3685 15.0699 63.8867 15.5801 61.9856 15.5801C60.0846 15.5801 58.6028 15.0699 57.5404 14.0495C56.4781 13.0151 55.9469 11.5613 55.9469 9.68815V0.336453H58.1905V9.70912C58.1905 10.9952 58.512 11.9667 59.155 12.6237C59.812 13.2807 60.7555 13.6092 61.9856 13.6092C63.2158 13.6092 64.1523 13.2807 64.7954 12.6237C65.4523 11.9667 65.7808 10.9952 65.7808 9.70912V0.336453H68.0244V9.68815C68.0244 11.5613 67.4932 13.0151 66.4309 14.0495ZM70.4082 0.336453H76.7615C78.383 0.336453 79.6411 0.762801 80.5357 1.6155C81.4304 2.45421 81.8777 3.60046 81.8777 5.05424C81.8777 6.49404 81.4304 7.64028 80.5357 8.49298C79.6411 9.3317 78.383 9.75106 76.7615 9.75106H72.6518V15.2656H70.4082V0.336453ZM72.6518 7.78007H76.7196C77.6561 7.78007 78.369 7.54942 78.8583 7.08813C79.3475 6.61286 79.5922 5.93489 79.5922 5.05424C79.5922 4.17359 79.3475 3.49562 78.8583 3.02035C78.369 2.54508 77.6561 2.30744 76.7196 2.30744H72.6518V7.78007Z\"/><path d=\"M86.5873 1.46872C87.5798 0.490217 88.8169 0.000965582 90.2986 0.000965582C91.7804 0.000965582 93.0175 0.490217 94.01 1.46872C95.0164 2.44723 95.5197 3.64939 95.5197 5.07521C95.5197 6.47307 95.0164 7.66824 94.01 8.66072C93.0175 9.63923 91.7804 10.1285 90.2986 10.1285C88.8169 10.1285 87.5798 9.63923 86.5873 8.66072C85.5669 7.68222 85.0567 6.48705 85.0567 5.07521C85.0567 3.64939 85.5669 2.44723 86.5873 1.46872ZM90.2986 9.08008C91.4728 9.08008 92.4514 8.69567 93.2342 7.92685C94.017 7.14404 94.4084 6.1935 94.4084 5.07521C94.4084 3.92896 94.017 2.96443 93.2342 2.18163C92.4514 1.41281 91.4728 1.0284 90.2986 1.0284C89.1105 1.0284 88.132 1.41281 87.3631 2.18163C86.5664 2.96443 86.168 3.92896 86.168 5.07521C86.168 6.1935 86.5664 7.14404 87.3631 7.92685C88.132 8.69567 89.1105 9.08008 90.2986 9.08008ZM92.3535 6.14457L92.4164 6.89942C92.4304 7.20695 92.5143 7.46555 92.668 7.67523H91.5777C91.4519 7.50749 91.382 7.24888 91.368 6.89942L91.3261 6.35425C91.2981 6.0607 91.2352 5.865 91.1374 5.76715C91.0395 5.65532 90.8648 5.59941 90.6132 5.59941H89.3132V7.67523H88.2648V2.32841H90.5922C91.1793 2.32841 91.6406 2.4612 91.9761 2.7268C92.3255 2.99239 92.5003 3.36981 92.5003 3.85907C92.5003 4.46015 92.2417 4.87252 91.7245 5.09618C92.1159 5.26392 92.3255 5.61338 92.3535 6.14457ZM89.3132 3.27196V4.69778H90.6132C91.1444 4.69778 91.4099 4.46015 91.4099 3.98487C91.4099 3.5096 91.1234 3.27196 90.5503 3.27196H89.3132Z\"/></svg>";
 const ENTRIES = [
 { id: 'breadcrumb', letter: 'B', hw: 'breadcrumb', say: '<b>bred</b>-kruhm', pos: 'noun', reg: 'chiefly dev tools',
@@ -944,20 +1211,130 @@ const ENTRIES = [
   cap: 'A pill, a sparkle, an arrow, a row of chips and a badge on every card.',
   capc: 'Cured. The news is a sentence. The qualities are gone, to be shown in the product.' }
 ];
+/* ---------- ten more habits, found in use rather than in a screenshot; each began as a tip shared on X ---------- */
+ENTRIES.push(
+{ id: 'accordion', letter: 'A', hw: 'accordion', say: 'uh-<b>kawr</b>-dee-uhn', pos: 'noun', reg: 'chiefly help pages',
+  senses: ['A list of questions whose answers appear all at once, shoving everything below them down the page.',
+           'Any panel that is shut in one frame and open in the next, with nothing in between.'],
+  usage: 'I opened one answer, and the question I wanted next was no longer where I had left it.',
+  syn: 'the snap, trapdoor, jump cut', opp: 'an opening',
+  origin: 'From the German Akkordion, named in Vienna in 1829 for its chords. The instrument has to pass through every width on its way open. The web version skips them.',
+  cure: 'Height cannot animate to auto, so animate a grid row from 0fr to 1fr. It opens smoothly at any length.',
+  see: ['queue', 'hairline'], site: 'harbor, help page', src: ['andreaskruszaki', '2132060462565175768'],
+  cap: 'A question is opened and closed. The answer has no beginning and no middle.',
+  capc: 'Cured. The same answer, unfolding. The questions below are moved, not thrown.' },
+{ id: 'eclipse', letter: 'E', hw: 'eclipse', say: 'ih-<b>klips</b>', pos: 'noun', reg: 'chiefly long pages',
+  senses: ['The hiding of a heading by the fixed bar above it, at the moment a link has taken you there.',
+           'A jump that lands correctly by the numbers and wrongly by the eye.'],
+  usage: 'The link said Pricing. The page went to Pricing. The word Pricing was behind the menu.',
+  syn: 'the overshoot, buried heading', opp: 'a clear landing',
+  origin: 'From the Greek ekleipsis, a failing to appear. The heading is there. Something nearer is in front of it.',
+  cure: 'Give each heading a scroll-margin-top as tall as the bar, plus a little air. The jump will stop short of it.',
+  see: ['yank', 'accordion'], site: 'ledgerly, home page', src: ['andreaskruszaki', '2125538988945535434'],
+  cap: 'Pricing is pressed and the page obeys. The prices arrive without their heading.',
+  capc: 'Cured. The page stops a bar’s height sooner, and the heading is the first thing you read.' },
+{ id: 'ghost', letter: 'G', hw: 'ghost', say: '<b>gohst</b>', pos: 'noun', reg: 'chiefly copy buttons',
+  senses: ['The faint double image left when one icon fades out while another fades in on top of it.',
+           'Any crossfade in which both things can be seen and neither can be read.'],
+  usage: 'For a moment the button showed a copy sign and a tick, like a photograph taken twice.',
+  syn: 'double exposure, the crossfade', opp: 'one shape',
+  origin: 'From the Old English gast, a spirit. Television borrowed it for the pale second picture beside the first, and buttons have since brought it back.',
+  cure: 'Blur and shrink each icon a little as it leaves, and keep the swap short. The eye reads one shape changing.',
+  see: ['vanish', 'opacity'], site: 'keyring, new key', src: ['andreaskruszaki', '2129946535303741443'],
+  cap: 'A copy button turning into a tick. Halfway through it is both, and so it is neither.',
+  capc: 'Cured. The same swap through a small blur. One icon becomes the other.' },
+{ id: 'lag', letter: 'L', hw: 'lag', say: '<b>lag</b>', pos: 'noun', reg: 'chiefly toolbars',
+  senses: ['The same polite delay served again before every tooltip in a row, long after the reader has asked to see them.',
+           'A wait that was right the first time.'],
+  usage: 'I crossed five buttons looking for one name, and each made me stand and wait to hear it.',
+  syn: 'the hover tax, slow labels', opp: 'keeping up',
+  origin: 'Perhaps from an old children’s word for whoever came last. A tooltip that waits its full turn at every button comes last each time.',
+  cure: 'Wait before the first tooltip only. While one is open, show its neighbors at once, with a transition-duration of 0ms.',
+  see: ['queue', 'moat'], site: 'inkwell, editor', src: ['andreaskruszaki', '2131340466368983234'],
+  cap: 'A pointer crosses five buttons. Each name turns up as the pointer is leaving.',
+  capc: 'Cured. One short wait, and then every name is there when the pointer is.' },
+{ id: 'moat', letter: 'M', hw: 'moat', say: '<b>moht</b>', pos: 'noun', reg: 'chiefly hover cards',
+  senses: ['The strip of empty space between a name and the card it opens, which closes the card on anyone who tries to cross.',
+           'A few pixels of nothing, defended to the last.'],
+  usage: 'The card had a button on it. In three attempts I did not reach the button.',
+  syn: 'the gap, dead zone', opp: 'a bridge',
+  origin: 'From the Old French mote, a mound. The word slid from the hill to the ditch dug around it. In both cases the aim was to keep people out.',
+  cure: 'Bridge it. Give the card an invisible ::before as tall as the gap, so the pointer never leaves.',
+  see: ['lag', 'wash'], site: 'roster, task page', src: ['andreaskruszaki', '2133513789811098029'],
+  cap: 'The pointer opens a card and sets out for its button. The card closes on the way.',
+  capc: 'Cured. The gap now belongs to the card. It is shaded here so you can see it.' },
+{ id: 'queue', letter: 'Q', hw: 'queue', say: '<b>kyoo</b>', pos: 'noun', reg: 'chiefly portfolios',
+  senses: ['Two animations made to wait in line: first the page slides in, then it stops, and only then does anything appear on it.',
+           'A pause that nobody designed, sitting between two movements that somebody did.'],
+  usage: 'The new page arrived empty, stood there, and then remembered what it had come to say.',
+  syn: 'stop and go, the empty stage', opp: 'overlap',
+  origin: 'From the French for a tail, and before that the Latin cauda. It is still the part that arrives last.',
+  cure: 'Start the content while the page is still moving, about 60 percent of the way in. Two motions become one.',
+  see: ['accordion', 'lag'], site: 'folio, recent work', src: ['edo_lunardi', '2091644344247730517'],
+  cap: 'The page finishes sliding before its content begins. The bars below show the wait.',
+  capc: 'Cured. The bars overlap, and the page is ready to use sooner.' },
+{ id: 'radius', letter: 'R', hw: 'radius', say: '<b>rey</b>-dee-uhs', pos: 'noun', reg: 'widespread',
+  senses: ['One corner value given to a box and to everything inside it, so the inner corners bulge and the border thickens at every turn.',
+           'A curve copied where it should have been calculated.'],
+  usage: 'The card was round and the button in it was just as round, and they did not get along.',
+  syn: 'fat corners, the bulge', opp: 'concentric corners',
+  origin: 'From the Latin for the spoke of a wheel. Two rims on one hub need spokes of two lengths.',
+  cure: 'Subtract. The inner radius is the outer radius minus the padding between them: calc(60px - 24px).',
+  see: ['container', 'serif'], site: 'cadence, calendar', src: ['andreaskruszaki', '2121909322200523033'],
+  cap: 'One radius used for the frame and the tiles. Look at how the violet swells in the corners.',
+  capc: 'Cured. The inner corners share a center with the outer one, and the frame is even all the way around.' },
+{ id: 'vanish', letter: 'V', hw: 'vanish', say: '<b>van</b>-ish', pos: 'verb & noun', reg: 'chiefly tabs',
+  senses: ['Of a label: to disappear while the highlight slides over it, because its color changes on a clock of its own.',
+           'The half second in which a pale word sits on a pale pill.'],
+  usage: 'Between Day and Week there was a moment when it was neither.',
+  syn: 'the blink, white on white', opp: 'a clean edge',
+  origin: 'From the Latin evanescere, to die away like steam. Conjurors do it on purpose.',
+  cure: 'Lay a dark copy of the labels over the pale ones and cut it to the pill with clip-path. Move both together.',
+  see: ['ghost', 'tag'], site: 'tempo, activity', src: ['andreaskruszaki', '2128078975541113296'],
+  cap: 'The pill moves and the words fade to catch up. Watch the one it is passing over.',
+  capc: 'Cured. Each letter changes color exactly where the edge of the pill crosses it.' },
+{ id: 'wash', letter: 'W', hw: 'wash', say: '<b>wosh</b>', pos: 'noun', reg: 'chiefly settings',
+  senses: ['The blue stain left on a label by someone who only meant to press it twice.',
+           'Text selection in a place where there is nothing to copy.'],
+  usage: 'I turned it off, changed my mind, turned it on again, and now the word summary was blue.',
+  syn: 'the blue smear, stray selection', opp: 'a dry label',
+  origin: 'From the painter’s wash, a thin coat of color laid over a whole area. This one is laid by the browser, over whatever was under your finger.',
+  cure: 'Set user-select to none on buttons, tabs and toggles. Leave it alone on anything a person might want to copy.',
+  see: ['moat', 'opacity'], site: 'chime, settings', src: ['andreaskruszaki', '2126262003090006393'],
+  cap: 'A setting is switched off and on again. The word beside it takes the blame.',
+  capc: 'Cured. The same two clicks. Only the switch reacts.' },
+{ id: 'yank', letter: 'Y', hw: 'yank', say: '<b>yangk</b>', pos: 'noun & verb', reg: 'chiefly command menus',
+  senses: ['The jerk of a whole list on every press of an arrow key, while the highlight stays nailed to the top.',
+           'Moving the room instead of the person.'],
+  usage: 'I pressed down four times and lost my place four times.',
+  syn: 'the treadmill, list lurch', opp: 'a moving highlight',
+  origin: 'Origin unknown, which is also how it feels from the keyboard.',
+  cure: 'Move the highlight and hold the list still. Call scrollIntoView with block set to nearest, and it scrolls only at the edge.',
+  see: ['eclipse', 'lag'], site: 'dispatch, command menu', src: ['gabriell_lab', '2133562172168962364'],
+  cap: 'The down arrow is pressed eight times. The highlight never moves, and everything else does.',
+  capc: 'Cured. The highlight walks down the list, and the list moves only when it runs out of room.' }
+);
+ENTRIES.sort((a, b) => a.letter < b.letter ? -1 : 1);
 const GLOSS = {
   breadcrumb: 'The path above the headline', container: 'The box around the box', diagram: 'Boxes and arrows for a sentence',
   filigree: 'Detail past the point of use', hairline: 'A line where space would do', italic: 'The sloped word in the headline',
-  numbering: 'Ordinals with no order', opacity: 'Quiet by fading', serif: 'Instrument, squeezed', tag: 'The pill above the headline'
+  numbering: 'Ordinals with no order', opacity: 'Quiet by fading', serif: 'Instrument, squeezed', tag: 'The pill above the headline',
+  accordion: 'Shut, then open, nothing between', eclipse: 'A heading behind the header', ghost: 'Two icons at once', lag: 'A wait before every tooltip',
+  moat: 'The gap that closes the card', queue: 'Motion waiting for motion', radius: 'One corner size for every box', vanish: 'The label lost under the pill',
+  wash: 'Blue text from a double click', yank: 'The list that moves, not you'
 };
 const REMEDY = {
   breadcrumb: 'If the page is not a file, do not give it a path.', container: 'Group with space before you group with lines.',
   diagram: 'Write the sentence the diagram avoids.', filigree: 'One real number beats nine pretend ones.',
   hairline: 'Delete every rule, then restore only the ones you miss.', italic: 'A headline that needs a sloped word needs rewriting.',
   numbering: 'Number only what has an order.', opacity: 'Quiet means smaller, not fainter.',
-  serif: 'Set type at the spacing it was drawn with.', tag: 'Write the news instead of labelling it.'
+  serif: 'Set type at the spacing it was drawn with.', tag: 'Write the news instead of labelling it.',
+  accordion: 'Animate the grid row, not the height.', eclipse: 'Stop the jump a header’s height early.', ghost: 'Blur the swap and keep it short.',
+  lag: 'Wait once, then keep up.', moat: 'Bridge the gap under the pointer.', queue: 'Start the content before the page lands.',
+  radius: 'Inner is outer minus padding.', vanish: 'Cut the label to the pill.', wash: 'Buttons are pressed, not selected.', yank: 'Move the highlight, not the list.'
 };
 const TITLE = 'The Almanack of AI Design Slop';
-const defPage = m => 5 + 2 * m;
+const defPage = m => 5 + 2 * m, REMP = defPage(ENTRIES.length);
 const entryIndex = id => ENTRIES.findIndex(e => e.id === id);
 const xref = id => `<button class="xref" data-p="${defPage(entryIndex(id))}">${ENTRIES[entryIndex(id)].hw}</button>`;
 /* the folio, alone at the outer foot, as in a printed book */
@@ -1000,14 +1377,14 @@ function buildPages(){
   P.push({id: 'title', kind: 'title', label: 'Title page', html:
     `<div class="pg tp">
        <h1 class="tp-t">The Almanack<br>of AI Design Slop</h1>
-       <p class="tp-sub">${set('Being a dictionary of ten habits, with specimens, cures and cross-references')}</p>
+       <p class="tp-sub">${set('Being a dictionary of twenty habits, with specimens, cures and cross-references')}</p>
        <p class="tp-note">${set('Fitted to the latitude of the seed round and the meridian of the Series A')}</p>
        <div class="tp-pub">${WM}<span class="yr">2026</span></div>
      </div>`});
   P.push({id: 'guide', kind: 'prose', label: 'Preface', html:
     `<div class="pg ed">
        <h2 class="ttl">Preface</h2>
-       <p class="tx">${hy(set('Every habit in this book began as a good idea in one place and turned to slop by appearing everywhere else. A border once meant a separate thing. A sloped word once meant stress. A path once meant a file. These are the ten that most often give away work made by a machine, or by a person in a machine’s hurry. Each gets two pages: the word, then a page that commits it.'))}</p>
+       <p class="tx">${hy(set('Every habit in this book began as a good idea in one place and turned to slop by appearing everywhere else. A border once meant a separate thing. A sloped word once meant stress. A path once meant a file. These are the twenty that most often give away work made by a machine, or by a person in a machine’s hurry. Half can be caught in a screenshot. The other half mostly show up in use, so their specimens move. Each gets two pages: the word, then a page that commits it.'))}</p>
        <p class="tx"><span class="only-spread">${hy(set('Turn the pages as you would any book: drag a page, or use the arrow keys. A letter opens its entry, and K kills the slop in every specimen at once.'))}</span><span class="only-single">${hy(set('Turn the pages with a swipe, or tap a page edge. The letters below open each entry, and Kill the slop, at the top, cures every specimen at once.'))}</span></p>
        <p class="sig">The editors${WM}</p>
        ${fo(3)}</div>`});
@@ -1021,8 +1398,8 @@ function buildPages(){
          ${ENTRIES.map((e, m) => `<button class="tr" data-p="${defPage(m)}"><span class="w">${e.hw}</span><span class="d">${GLOSS[e.id]}</span><span class="n">${defPage(m)}</span></button>`).join('')}
        </div>
        <div class="tt">
-         <button class="tr" data-p="25"><span class="w">Remedies</span><span class="d"></span><span class="n">25</span></button>
-         <button class="tr" data-p="26"><span class="w">Colophon</span><span class="d"></span><span class="n">26</span></button>
+         <button class="tr" data-p="${REMP}"><span class="w">Remedies</span><span class="d"></span><span class="n">${REMP}</span></button>
+         <button class="tr" data-p="${REMP + 1}"><span class="w">Colophon</span><span class="d"></span><span class="n">${REMP + 1}</span></button>
        </div>
        ${fo(4)}</div>`});
   ENTRIES.forEach((e, m) => {
@@ -1035,7 +1412,8 @@ function buildPages(){
        <p class="sense"><span class="snum">2</span>${hy(tie(e.senses[1]))}</p>
        <blockquote class="use">“${hy(tie(e.usage))}”</blockquote>
        <p class="app">${lab('Origin')} ${hy(tie(e.origin))}</p>
-       <p class="app">${lab('Synonyms')} ${hy(set(e.syn))}. ${lab('Opposite')} ${hy(set(e.opp))}. ${lab('See also')} <span class="xrefs">${e.see.map(xref).join(', ')}</span>.</p>
+       <p class="app">${lab('Synonyms')} ${hy(set(e.syn))}. ${lab('Opposite')} ${hy(set(e.opp))}. ${lab('See also')} <span class="xrefs">${e.see.map(xref).join(', ')}</span>.</p>${e.src ? `
+       <p class="app">${lab('After')} a design engineering tip by <a class="xref" href="https://x.com/${e.src[0]}/status/${e.src[1]}" target="_blank" rel="noopener">@${e.src[0]}</a> on X.</p>` : ''}
        ${fo(f)}</div>`});
     P.push({id: e.id + '-plate', kind: 'plate', label: 'Specimen ' + e.letter, m, html:
       `<div class="pg platepg" data-e="${e.id}">
@@ -1051,21 +1429,22 @@ function buildPages(){
        <div class="tt">
          ${ENTRIES.map((e, m) => `<button class="tr" data-p="${defPage(m)}"><span class="w">${e.hw}</span><span class="d">${set(REMEDY[e.id])}</span></button>`).join('')}
        </div>
-       ${fo(25)}</div>`});
+       ${fo(REMP)}</div>`});
   P.push({id: 'colophon', kind: 'prose', label: 'Colophon', html:
     `<div class="pg col">
        <h2 class="ttl">Colophon</h2>
        <p class="tx">${hy(set('This book contains no italics, rules, bordered boxes, faded text or numbered sections. Every one you find is a specimen, pressed between the leaves and labelled as such.'))}</p>
+       <p class="tx">${hy(set('Ten of the words grew out of design engineering tips shared on X by @andreaskruszaki, @edo_lunardi and @gabriell_lab. The tips are theirs, and each entry links to its own. The words, the specimens and any mistakes are ours.'))}</p>
        <p class="tx">${lab('Forecast for 2027.')} ${hy(set('Winter, gradients clearing from the top down. Spring, scattered italics, heaviest over headlines. Summer, a front of bordered cards moving in from the component libraries. Autumn, breaking up wherever someone writes a plain sentence.'))}</p>
        <div class="imp">
          <p>${set('Set in Archivo, by Omnibus-Type, and Source Serif, by Adobe. Printed in two inks, black and dictionary red, on thin bible paper, and bound in red linen.')}</p>
          ${WM}
        </div>
-       ${fo(26)}</div>`});
+       ${fo(REMP + 1)}</div>`});
   P.push({id: 'back', kind: 'backcover', label: 'The end', html:
     `<div class="bc stamp">
        <div class="vbox"><div class="fith" data-fit="h" data-max="26" data-max-s="14" data-frac-s=".6">cure</div></div>
-       <div class="bc-meta"><p class="bc-t">Ten habits.<br>Ten specimens.<br>Ten cures.</p><button data-p="0">${ARROW}Begin again</button></div>
+       <div class="bc-meta"><p class="bc-t">Twenty habits.<br>Twenty specimens.<br>Twenty cures.</p><button data-p="0">${ARROW}Begin again</button></div>
        <div class="bc-foot">${WM}</div>
      </div><div class="hinge"></div><div class="sheen"></div>`});
   return P;
@@ -1128,13 +1507,24 @@ function stripClip(face, back, x, w, W, t0, t1){
 }
 function addSide(lf, back){
   if (!lf.segs || (back ? lf.hasB : lf.hasF)) return;
-  const W = lf.segW, face = back ? lf.back : lf.front;
+  const W = lf.segW, face = back ? lf.back : lf.front, clips = [];
   lf.segs.forEach(s => {
     const { c, l } = stripClip(face, back, s.x0 * W, s.f * W, W, s.t0, s.t1);
-    s.seg.insertBefore(c, s.seg.firstChild);
+    s.seg.insertBefore(c, s.seg.firstChild); clips.push(c);
     if (back) s.lB = l; else s.lF = l;
   });
   if (back) lf.hasB = true; else lf.hasF = true;
+  if (lf.bendEl.isConnected) keepTime(face, clips);
+}
+/* a moving specimen must not start over when its page is lifted: its copies pick up at the same moment */
+function keepTime(face, clips){
+  if (!face.getAnimations) return;
+  const all = [...face.querySelectorAll('.spec *')], at = new Map();
+  if (!all.length) return;
+  face.getAnimations({ subtree: true }).forEach(a => { const i = all.indexOf(a.effect.target); if (i >= 0 && a.animationName) at.set(i + a.animationName, a.currentTime); });
+  if (!at.size) return;
+  clips.forEach(c => { const els = [...c.querySelectorAll('.spec *')];
+    c.getAnimations({ subtree: true }).forEach(a => { const t = at.get(els.indexOf(a.effect.target) + a.animationName); if (t != null) a.currentTime = t; }); });
 }
 function bendOn(lf){
   if (lf.segs || !paperLeaf(lf)) return;
@@ -1158,8 +1548,8 @@ function bendOn(lf){
     parent.append(a, b);
   }
   lf.bendEl = root; lf.segs = segs; lf.segW = W; lf.phi = new Array(n); lf.hasF = lf.hasB = false;
-  addSide(lf, lf.angle < -90);
   lf.flip.append(root); lf.flip.classList.add('bent');
+  addSide(lf, lf.angle < -90);
   lf.B = 0; lf.Bv = 0; lf.env = 1; lf.bt = performance.now(); lf.prevA = lf.angle; lf.calm = false;
   bending.add(lf);
   kickFx();
@@ -1346,7 +1736,7 @@ lettersEl.innerHTML = ENTRIES.map((e, m) => `<button data-p="${defPage(m)}" data
 
 function tabHTML(m, side){
   const e = ENTRIES[m];
-  return `<button class="tab ${side}" data-p="${defPage(m)}" data-m="${m}" tabindex="-1" aria-hidden="true" style="top:${(4.7 + m * 3.85).toFixed(2)}em"><span class="tab-l">${e.letter}</span><span class="tl">${e.hw}</span></button>`;
+  return `<button class="tab ${side}" data-p="${defPage(m)}" data-m="${m}" tabindex="-1" aria-hidden="true" style="top:${(2.9 + m * 2.03).toFixed(2)}em"><span class="tab-l">${e.letter}</span><span class="tl">${e.hw}</span></button>`;
 }
 function makeFace(p, side){
   const f = document.createElement('div');
@@ -1507,7 +1897,7 @@ function afterMove(instant){
   try { const h = '#' + (mode === 'spread' ? SPREAD_IDS[pos] : PAGES[pos].id); if (location.hash !== h) history.replaceState(null, '', h); } catch (e) {}
 }
 function currentEntry(){
-  if (mode === 'spread') return pos >= 3 && pos <= 12 ? pos - 3 : -1;
+  if (mode === 'spread') return pos >= 3 && pos < 3 + ENTRIES.length ? pos - 3 : -1;
   const p = PAGES[pos]; return p && p.m !== undefined ? p.m : -1;
 }
 function updateUI(){
@@ -1539,7 +1929,7 @@ function toggleKill(){
   const k = !allCured();
   ENTRIES.forEach(e => k ? cured.add(e.id) : cured.delete(e.id));
   applyCured();
-  announce.textContent = k ? 'Slop killed. All ten specimens cured.' : 'The slop is back in all ten specimens.';
+  announce.textContent = k ? 'Slop killed. All twenty specimens cured.' : 'The slop is back in all twenty specimens.';
 }
 killBtn.addEventListener('click', toggleKill);
 
