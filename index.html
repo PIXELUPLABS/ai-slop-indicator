@@ -75,7 +75,7 @@ button{font:inherit;color:inherit}
 .bar button{background:none;border:0;padding:6px 0;cursor:pointer;color:var(--on-desk);transition:color .2s}
 .bar .lnk:hover,.brand:hover,.arrow:hover,.letters button:hover{color:var(--accent-desk)}
 .brand{font-size:14.5px;font-weight:500;text-align:left;white-space:nowrap}
-.brand .short{display:none}
+.bar .short{display:none}
 .sl{position:relative;display:inline-block}
 .sl::after{content:"";position:absolute;left:-.06em;right:-.06em;top:56%;height:.1em;background:currentColor;transform:scaleX(0);transform-origin:0 50%;transition:transform .55s cubic-bezier(.7,0,.2,1)}
 body.killed .sl::after{transform:scaleX(1)}
@@ -99,6 +99,26 @@ body.killed .kill .k-off{display:inline-flex}
 .letters{display:none;flex:1;min-width:0;justify-content:space-between;max-width:420px}
 .letters button{flex:1;min-width:0;height:38px;padding:0;font-size:15px;font-weight:500}
 .letters button.on{color:var(--accent-desk)}
+
+/* the slip: a loose sheet of the same paper, with how to use the skill */
+.slip{box-sizing:border-box;width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 84px);margin:60px max(16px,env(safe-area-inset-right,0px)) auto auto;padding:28px;overflow:auto;border:0;border-radius:3px;
+  background:var(--tex-paper) var(--paper);background-blend-mode:multiply;color:var(--ink);font:400 16px/1.5 var(--serif);box-shadow:0 1px 2px rgba(0,0,0,.25),0 24px 60px -12px var(--cast)}
+.slip::backdrop{background:rgba(20,18,16,.32)}
+.slip[open]{animation:slip .28s cubic-bezier(.2,.7,.2,1)}
+@keyframes slip{from{transform:translateY(-10px);opacity:0}}
+.slip h2{margin:0 0 10px;font:500 23px/1.2 var(--sans);text-wrap:balance}
+.slip p{margin:0}
+.slip .slip-l{margin:24px 0 4px;font:500 14.5px/1.4 var(--sans)}
+.slip code{display:block;font:400 clamp(12.5px,3.7vw,14px)/1.6 var(--mono)}
+.slip code span{white-space:nowrap}
+.slip h2:focus{outline:none}
+.slip button{border:0;background:none;padding:8px 0;cursor:pointer;font:500 14.5px/1.4 var(--sans)}
+.slip .slip-copy{margin-top:12px;padding:10px 16px;min-width:168px;border-radius:2px;background:var(--red);color:var(--foil);-webkit-user-select:none;user-select:none;transition:background-color .25s,transform .15s}
+.slip .slip-copy:hover{background:var(--ink)}
+.slip .slip-copy:active{transform:scale(.97)}
+.slip-f{display:flex;align-items:center;justify-content:space-between;margin-top:24px;font:500 14.5px/1.4 var(--sans)}
+.slip-f a{padding:8px 0;color:var(--ink);text-underline-offset:3px}
+.slip-f a:hover,.slip-f button:hover{color:var(--red-text)}
 
 .stage{position:relative;z-index:2;display:grid;place-items:center;min-height:0}
 .lift{animation:arrive 1.2s cubic-bezier(.2,.7,.2,1) both}
@@ -339,14 +359,16 @@ button.tr:hover .w{color:var(--red-text)}
 .toc .ttl+.tt,.rem .ttl+.tt{margin-top:var(--L)}
 .rem .tr{grid-template-columns:6.8em minmax(0,1fr)}
 /* ---------- one page at a time (phones) ---------- */
-body.m-single .brand .long{display:none}
-body.m-single .brand .short{display:inline}
+body.m-single .bar .long{display:none}
+body.m-single .bar .short{display:inline}
 body.m-single .where{display:none}
 body.m-single .letters{display:grid;grid-template-columns:repeat(10,minmax(0,1fr))}
 body.m-single .letters button{height:29px}
 body.m-single .bottom{gap:2px;justify-content:space-between}
 body.m-single .arrow{width:38px;flex:none}
-body.m-single .hd-r{gap:16px}
+body.m-single .top{gap:10px}
+body.m-single .hd-r{gap:14px}
+@media (max-width: 350px){ body.m-single .hd-r [data-p="4"]{display:none} }
 body.m-single .hide-s{display:none}
 body.m-single .top{padding-block:8px}
 body.m-single .bottom{padding-block:4px 10px}
@@ -393,7 +415,7 @@ body.m-single .bottom{padding-block:4px 10px}
 .single.sh2 .toc .tt+.tt{margin-top:.3em}
 @media (max-width: 380px){ .bar .kill{padding:0 11px;font-size:12.5px} body.m-single .hd-r{gap:12px} }
 @media (prefers-reduced-motion: reduce){
-  .lift{animation:none}
+  .lift,.slip[open]{animation:none}
   .book,.leaf,.bshadow,.edge,.sl::after,.strike{transition:none}
   .spec *,.spec{transition:none!important;animation:none!important}
 }
@@ -821,9 +843,10 @@ body.m-single .bottom{padding-block:4px 10px}
   <nav class="hd-r" aria-label="Book">
     <button class="lnk" data-p="4">Contents</button>
     <button class="lnk hide-s" data-p="45">Remedies</button>
+    <button class="lnk" id="skillOpen" aria-haspopup="dialog" aria-label="Use the skill"><span class="long">Use the skill</span><span class="short">Skill</span></button>
     <button class="kill" id="kill" aria-pressed="false" title="Cure every specimen at once (K)">
       <span class="k-on"><svg viewBox="0 0 11 11" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 1l9 9M10 1l-9 9"/></svg>Kill the slop</span>
-      <span class="k-off"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2.2 4.6A4.2 4.2 0 1 1 1.8 7.4"/><path d="M1.4 1.6v3.3h3.3"/></svg>Bring the slop back</span>
+      <span class="k-off"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2.2 4.6A4.2 4.2 0 1 1 1.8 7.4"/><path d="M1.4 1.6v3.3h3.3"/></svg><span class="long">Bring the slop back</span><span class="short">Bring it back</span></span>
     </button>
   </nav>
 </header>
@@ -839,6 +862,17 @@ body.m-single .bottom{padding-block:4px 10px}
   <button class="arrow" id="next" aria-label="Next page"><svg viewBox="0 0 30 12" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M1 6h27.5M23.5 1l5 5-5 5"/></svg></button>
 </footer>
 <div class="grab" id="grab" aria-hidden="true"></div>
+
+<dialog class="slip" id="skill" aria-labelledby="skillT">
+  <h2 id="skillT" tabindex="-1" autofocus>Use the book on your own pages</h2>
+  <p>The Almanack is also a skill for Claude Code and other coding agents. It finds these twenty habits in your design, tells you which ones hurt, and cures them if you ask.</p>
+  <p class="slip-l">Run this in your project</p>
+  <code id="skillCmd">npx skills add <span>PIXELUPLABS/ai-slop-indicator</span></code>
+  <button class="slip-copy" id="skillCopy">Copy the command</button>
+  <p class="slip-l">Then ask in your own words</p>
+  <p>Is this landing page AI slop? Be honest.</p>
+  <div class="slip-f"><a href="https://github.com/PIXELUPLABS/ai-slop-indicator#use-it-on-your-own-designs" target="_blank" rel="noopener">Read more on GitHub</a><button id="skillClose">Close</button></div>
+</dialog>
 <div class="sr" id="announce" aria-live="polite"></div>
 
 <script>
@@ -2328,6 +2362,22 @@ function toggleKill(){
 }
 killBtn.addEventListener('click', toggleKill);
 
+/* the slip that says how to use the skill */
+const slip = document.getElementById('skill'), slipCopy = document.getElementById('skillCopy'), slipCmd = document.getElementById('skillCmd');
+let slipT;
+const slipLabel = t => { slipCopy.textContent = t; clearTimeout(slipT); slipT = setTimeout(() => { slipCopy.textContent = 'Copy the command'; }, 2200); };
+document.getElementById('skillOpen').addEventListener('click', () => slip.showModal());
+document.getElementById('skillClose').addEventListener('click', () => slip.close());
+slip.addEventListener('pointerdown', e => {
+  if (e.target !== slip) return;
+  const r = slip.getBoundingClientRect();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) slip.close();
+});
+slipCopy.addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(slipCmd.textContent); slipLabel('Copied'); announce.textContent = 'Command copied.'; }
+  catch { getSelection().selectAllChildren(slipCmd); slipLabel('Selected, now copy it'); }
+});
+
 /* fit display words to their measure (width) or to the cover (height), at the type's own spacing */
 function fitHeadwords(){
   book.querySelectorAll('[data-fit]').forEach(el => {
@@ -2497,7 +2547,7 @@ book.addEventListener('pointerleave', () => { if (!drag) handOff = true; clearPe
 
 /* keys */
 window.addEventListener('keydown', e => {
-  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (slip.open || e.metaKey || e.ctrlKey || e.altKey) return;
   const tag = (e.target.tagName || '').toLowerCase();
   if (tag === 'input' || tag === 'textarea') return;
   const k = e.key;
