@@ -103,9 +103,11 @@ body.killed .kill .k-off{display:inline-flex}
 /* the slip: a loose sheet of the same paper, with how to use the skill */
 .slip{box-sizing:border-box;width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 84px);margin:60px max(16px,env(safe-area-inset-right,0px)) auto auto;padding:28px;overflow:auto;border:0;border-radius:3px;
   background:var(--tex-paper) var(--paper);background-blend-mode:multiply;color:var(--ink);font:400 16px/1.5 var(--serif);box-shadow:0 1px 2px rgba(0,0,0,.25),0 24px 60px -12px var(--cast)}
-.slip::backdrop{background:rgba(20,18,16,.32)}
-.slip[open]{animation:slip .28s cubic-bezier(.2,.7,.2,1)}
-@keyframes slip{from{transform:translateY(-10px);opacity:0}}
+/* it grows out of the button that opened it (the script sets the origin) and goes back in, a little quicker */
+.slip{opacity:0;transform:scale(.55);will-change:transform,opacity;transition:transform .24s cubic-bezier(.4,0,.7,.2),opacity .2s ease-in .03s}
+.slip.in{opacity:1;transform:none;transition:transform .46s cubic-bezier(.2,.9,.25,1),opacity .14s ease-out}
+.slip::backdrop{background:rgba(20,18,16,.32);opacity:0;transition:opacity .24s ease}
+.slip.in::backdrop{opacity:1;transition-duration:.4s}
 .slip h2{margin:0 0 10px;font:500 23px/1.2 var(--sans);text-wrap:balance}
 .slip p{margin:0}
 .slip .slip-l{margin:24px 0 4px;font:500 14.5px/1.4 var(--sans)}
@@ -415,7 +417,8 @@ body.m-single .bottom{padding-block:4px 10px}
 .single.sh2 .toc .tt+.tt{margin-top:.3em}
 @media (max-width: 380px){ .bar .kill{padding:0 11px;font-size:12.5px} body.m-single .hd-r{gap:12px} }
 @media (prefers-reduced-motion: reduce){
-  .lift,.slip[open]{animation:none}
+  .lift{animation:none}
+  .slip,.slip.in{transform:none;transition:opacity .15s}
   .book,.leaf,.bshadow,.edge,.sl::after,.strike{transition:none}
   .spec *,.spec{transition:none!important;animation:none!important}
 }
@@ -2366,12 +2369,32 @@ killBtn.addEventListener('click', toggleKill);
 const slip = document.getElementById('skill'), slipCopy = document.getElementById('skillCopy'), slipCmd = document.getElementById('skillCmd');
 let slipT;
 const slipLabel = t => { slipCopy.textContent = t; clearTimeout(slipT); slipT = setTimeout(() => { slipCopy.textContent = 'Copy the command'; }, 2200); };
-document.getElementById('skillOpen').addEventListener('click', () => slip.showModal());
-document.getElementById('skillClose').addEventListener('click', () => slip.close());
+const slipBtn = document.getElementById('skillOpen');
+let slipEnd;
+/* offsetLeft and offsetTop ignore the scale, so this is right even halfway through */
+function slipFrom(){
+  const b = slipBtn.getBoundingClientRect();
+  slip.style.transformOrigin = `${b.left + b.width / 2 - slip.offsetLeft}px ${b.bottom - slip.offsetTop}px`;
+}
+function openSlip(){
+  clearTimeout(slipEnd);
+  if (!slip.open) slip.showModal();
+  slipFrom(); slip.scrollTop = 0; slip.offsetWidth;
+  slip.classList.add('in');
+}
+function closeSlip(){
+  if (!slip.classList.contains('in')) return;
+  slipFrom(); slip.classList.remove('in');
+  slipEnd = setTimeout(() => slip.close(), reduced ? 160 : 250);
+}
+slipBtn.addEventListener('click', openSlip);
+document.getElementById('skillClose').addEventListener('click', closeSlip);
+slip.addEventListener('cancel', e => { e.preventDefault(); closeSlip(); });
+slip.addEventListener('close', () => { clearTimeout(slipEnd); slip.classList.remove('in'); });
 slip.addEventListener('pointerdown', e => {
   if (e.target !== slip) return;
   const r = slip.getBoundingClientRect();
-  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) slip.close();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) closeSlip();
 });
 slipCopy.addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(slipCmd.textContent); slipLabel('Copied'); announce.textContent = 'Command copied.'; }
