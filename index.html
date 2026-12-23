@@ -125,7 +125,7 @@ body.killed .kill .k-off{display:inline-flex}
 /* the page block's fore-edges: hundreds of sheets, sprayed red */
 .edge{position:absolute;top:.2em;bottom:.14em;width:calc(var(--t,0) * 1em);pointer-events:none;
   background:repeating-linear-gradient(90deg,rgba(0,0,0,.16) 0 1px,rgba(255,255,255,.07) 1px 2px),linear-gradient(90deg,rgba(0,0,0,.18),rgba(0,0,0,0) 70%),var(--red);
-  transition:width 1.2s cubic-bezier(.42,.02,.2,1)}
+  transition:width var(--riffle,1s) cubic-bezier(.42,.02,.2,1)}
 .edge.r{left:100%;border-radius:0 .1em .1em 0}
 .edge.l{right:100%;border-radius:.1em 0 0 .1em;transform:scaleX(-1)}
 .leaf{position:absolute;top:0;left:50%;width:50%;height:100%;pointer-events:none}
@@ -1461,7 +1461,7 @@ const nextBtn = document.getElementById('next');
 const lettersEl = document.getElementById('letters');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const cured = new Set();
-let restLater = false, mode = null, leaves = [], pos = 0, L = 0, zc = 0, pw = 600, persp = 2400, touched = false;
+let restLater = false, mode = null, leaves = [], pos = 0, L = 0, pw = 600, persp = 2400, touched = false;
 const active = new Set();
 let raf = 0;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -1617,13 +1617,13 @@ function paintBend(lf){
   if (!lf.hasB && lo < -84) addSide(lf, true);
   if (!lf.hasF && hi > -96) addSide(lf, false);
   /* the crease at the spine darkens as the sheet stands up */
-  const ao = .16 * Math.sin(-th * RAD);
+  const ao = .16 * Math.sin(-th * RAD), oc = lf.oc || 0;
   for (let i = 0; i < n; i++){
     const a0 = i ? (phi[i - 1] + phi[i]) / 2 : phi[0];
     const a1 = i < n - 1 ? (phi[i] + phi[i + 1]) / 2 : phi[n - 1];
-    const k0 = i === 0 ? ao : 0, s = segs[i];
-    if (s.lF) s.lF.style.background = lit(s.gF, glintF(a0), glintF(a1), Math.min(.6, shadeF(a0) + k0), shadeF(a1));
-    if (s.lB) s.lB.style.background = lit(s.gB, glintB(a1), glintB(a0), shadeB(a1), Math.min(.6, shadeB(a0) + k0));
+    const s = segs[i], k0 = (i === 0 ? ao : 0) + oc * (1 - .45 * s.x0), k1 = oc * (1 - .45 * s.x1);
+    if (s.lF) s.lF.style.background = lit(s.gF, glintF(a0), glintF(a1), Math.min(.6, shadeF(a0) + k0), Math.min(.6, shadeF(a1) + k1));
+    if (s.lB) s.lB.style.background = lit(s.gB, glintB(a1), glintB(a0), Math.min(.6, shadeB(a1) + k1), Math.min(.6, shadeB(a0) + k0));
   }
 }
 
@@ -1657,19 +1657,22 @@ function castGrad(F, H, spine, deg){
   return `linear-gradient(${deg}deg,${stops.join(',')})`;
 }
 function frameFx(){
-  let lead = drag && drag.started ? drag.lf : null;
-  if (!lead){
-    let z = -1;
-    for (const lf of active) if (lf.started){ const zz = +lf.el.style.zIndex || 0; if (zz > z){ z = zz; lead = lf; } }
-  }
-  if (!lead) for (const lf of bending) lead = lf;
+  const air = [...new Set([...bending, ...[...active].filter(lf => lf.started), ...(drag && drag.started ? [drag.lf] : [])])].sort((p, q) => p.i - q.i);
   const want = new Map();
-  if (lead && (lead.segs || (lead.angle > -179.95 && lead.angle < -.05))){
-    const c = castFor(lead);
-    const R = leaves[lead.i + 1], Lv = mode === 'spread' ? leaves[lead.i - 1] : null;
-    const still = v => v && !active.has(v) && !v.segs && !(drag && drag.lf === v);
-    if (still(R) && R.fca) want.set(R.fca, castGrad(c.Fr, c.Hr, c.spine, 90));
-    if (still(Lv) && Lv.bca) want.set(Lv.bca, castGrad(c.Fl, c.Hl, c.spine, 270));
+  if (air.length){
+    /* a sheet close under another sits in its shade */
+    air.forEach((lf, k) => {
+      const over = lf.angle > -90 ? air[k - 1] : air[k + 1];
+      lf.oc = over && (over.angle > -90) === (lf.angle > -90) ? .24 * (1 - smooth(0, 55, Math.abs(over.angle - lf.angle))) * Math.abs(Math.cos(lf.angle * RAD)) : 0;
+    });
+    /* the page lying open on each side takes its shadow from the sheet nearest to it */
+    const up = new Set(air); let R = null, Lv = null;
+    for (const lf of leaves){
+      if (up.has(lf) || skipped.has(lf)) continue;
+      if (lf.angle <= -90) Lv = lf; else if (!R) R = lf;
+    }
+    if (R && R.fca){ const c = castFor(air[air.length - 1]); want.set(R.fca, castGrad(c.Fr, c.Hr, c.spine, 90)); }
+    if (mode === 'spread' && Lv && Lv.bca){ const c = castFor(air[0]); want.set(Lv.bca, castGrad(c.Fl, c.Hl, c.spine, 270)); }
   }
   for (const el of castOn) if (!want.has(el)){ el.style.opacity = '0'; el.style.background = ''; castOn.delete(el); }
   want.forEach((bg, el) => { el.style.background = bg; el.style.opacity = '1'; castOn.add(el); });
@@ -1725,7 +1728,7 @@ stage.addEventListener('wheel', e => {
     touched = true; clearPeek(true); showSkipped();
     drag = { id: 'wheel', wheel: true, started: true, fwd, front: fwd, lf, p: 0, aim: lf.angle, acc: 0, last: 0, fling: false };
     active.delete(lf); lf.started = false;
-    lf.el.style.zIndex = 1000 + (++zc); lf.el.style.transform = 'translate(0,0)'; lf.dep.style.opacity = '0'; lf.el.style.visibility = ''; lf.el.classList.remove('buried');
+    lf.el.style.zIndex = airZ(lf); lf.el.style.transform = 'translate(0,0)'; lf.dep.style.opacity = '0'; lf.el.style.visibility = ''; lf.el.classList.remove('buried');
     const under = leaves[fwd ? pos + 1 : pos - 2]; if (under) under.el.classList.remove('buried');
     grab.style.display = 'block';
     bendOn(lf); wantFar(lf); lf.env = 1; kickFx();
@@ -1790,8 +1793,10 @@ function build(newMode, newPos){
   requestAnimationFrame(() => requestAnimationFrame(() => book.classList.remove('notr')));
 }
 
+const airZ = lf => lf.angle > -90 ? 1000 + L - lf.i : 2000 + lf.i;
 function paint(lf){
   const a = lf.angle;
+  if (a < 0 && a > -180) lf.el.style.zIndex = airZ(lf);
   lf.flip.style.transform = (!lf.segs && (a === 0 || a === -180)) ? `rotateY(${a}deg)` : `perspective(${persp.toFixed(0)}px) rotateY(${a.toFixed(2)}deg)`;
   const s = Math.sin(-a * Math.PI / 180), sh = (s * .5).toFixed(3);
   lf.fsh.style.opacity = sh; lf.bsh.style.opacity = sh;
@@ -1832,12 +1837,16 @@ function limber(lf){
 }
 function tick(now){
   raf = 0;
+  /* if a frame runs late, the sheets still waiting wait that much longer, so they never lift in a clump */
+  const due = [...active].filter(lf => !lf.started).sort((p, q) => p.t0 - q.t0), late = due.length && due[0].quick ? now - due[0].t0 : 0;
+  if (late > 0) due.slice(1).forEach(lf => { if (lf.quick) lf.t0 += late; });
   for (const lf of [...active]){
     if (now < lf.t0) continue;
     if (!lf.started){
       /* the clock starts on the first painted frame, so preparing the sheet never eats into the lift */
       lf.started = true; lf.t0 = now; limber(lf);
-      lf.el.style.zIndex = 1000 + (++zc);
+      lf.el.style.zIndex = airZ(lf);
+      if (lf.load) lf.load.forEach(c => { c.angle = lf.to; paint(c); c.el.style.visibility = 'hidden'; });
       if (lf.segs){ lf.bt = now; lf.prevA = lf.angle; }
     }
     const k = Math.min(1, (now - lf.t0) / lf.dur), gap = lf.to - lf.from;
@@ -1845,15 +1854,28 @@ function tick(now){
     lf.v = gap * turnRate(k, lf.v0) / lf.dur;
     if (lf.segs){ stepBend(lf, now); lf.env = (lf.to === 0 || lf.to === -180) ? 1 - smooth(.7, 1, k) : 1; }
     paint(lf);
-    if (k >= 1){ lf.angle = lf.to; lf.v = 0; if (lf.segs && (lf.to === 0 || lf.to === -180)) bendOff(lf); paint(lf); active.delete(lf); settle(lf); }
+    if (k >= 1){ lf.angle = lf.to; lf.v = 0; if (lf.segs && (lf.to === 0 || lf.to === -180)) bendOff(lf); paint(lf); active.delete(lf); settle(lf); setDown(lf); }
   }
   frameFx();
   if (active.size) raf = requestAnimationFrame(tick); else { showSkipped(); if (restLater) atRest(); }
 }
-/* a long jump turns a few sheets and carries the rest along unseen; they appear once the last sheet has landed */
+/* a long jump is riffled: up to RIFFLE sheets turn one after another, and any pages between them travel tucked behind
+   the sheet in front. A tucked page leaves its pile when that sheet lifts and joins the other pile when it lands */
+const RIFFLE = { spread: 9, single: 7, turn: 980, wide: 115, tight: 62 };
 const skipped = new Set(), kept = new Set();
+function tuck(lf, to, carrier){
+  bendOff(lf); active.delete(lf); lf.v = 0; lf.tuckTo = to;
+  lf.angle = to === 0 ? -180 : 0; paint(lf); settle(lf);
+  lf.el.style.zIndex = 1; skipped.add(lf); (carrier.load = carrier.load || []).push(lf);
+}
+function setDown(lf){
+  if (!lf.load) return;
+  lf.load.forEach(c => { if (skipped.has(c) && !(mode === 'single' && c.angle <= -90)) c.el.style.visibility = ''; });
+  lf.load = null;
+}
 function showSkipped(){
-  skipped.forEach(lf => { if (!active.has(lf)) settle(lf); }); skipped.clear();
+  leaves.forEach(lf => { lf.load = null; });
+  skipped.forEach(lf => { if (!active.has(lf)){ lf.angle = lf.tuckTo; paint(lf); settle(lf); } }); skipped.clear();
   const k = [...kept]; kept.clear(); k.forEach(lf => { if (!active.has(lf)) depth(lf); });
 }
 function setInstant(lf, to){ bendOff(lf); active.delete(lf); lf.v = 0; lf.angle = to; paint(lf); settle(lf); }
@@ -1865,16 +1887,24 @@ function goTo(t){
   if (t === pos) return;
   const dir = Math.sign(t - pos), n = Math.abs(t - pos);
   showSkipped();
-  const to = dir > 0 ? -180 : 0, turns = Math.min(n, 4), show = new Set();
+  const to = dir > 0 ? -180 : 0, turns = Math.min(n, RIFFLE[mode]), show = new Set();
   for (let j = 0; j < turns; j++) show.add(turns > 1 ? Math.round(j * (n - 1) / (turns - 1)) : 0);
-  /* the page being covered keeps its print until it is covered */
+  /* the page being covered keeps its print until it is covered, and so does every sheet that lands on the way */
   const under = leaves[dir > 0 ? pos - 1 : pos]; if (under && n > 1 && !reduced) kept.add(under);
-  for (let j = 0, o = 0; j < n; j++){
+  for (let j = 0, o = 0, wait = 0, carrier = null; j < n; j++){
     const lf = leaves[dir > 0 ? pos + j : pos - 1 - j];
     if (reduced) setInstant(lf, to);
-    else if (show.has(j)){ lf.quick = n > 1; animate(lf, to, 130 * o++, n > 1 ? 1050 : PAPER.rigid.test(lf.front.className + ' ' + lf.back.className) ? 1250 : 1150); }
-    else { setInstant(lf, to); lf.el.style.visibility = 'hidden'; skipped.add(lf); }
+    else if (show.has(j)){
+      lf.quick = n > 1; if (n > 1) kept.add(lf);
+      animate(lf, to, wait, n > 1 ? RIFFLE.turn : PAPER.rigid.test(lf.front.className + ' ' + lf.back.className) ? 1250 : 1150);
+      /* the thumb starts slowly, runs, and slows again for the last sheets */
+      const c = turns > 2 ? Math.sin(Math.PI * o / (turns - 2)) : 0;
+      wait += RIFFLE.wide - (RIFFLE.wide - RIFFLE.tight) * c; o++; carrier = lf;
+    }
+    else tuck(lf, to, carrier);
   }
+  /* the red edge of the pile thins and thickens over the whole riffle, not in one step */
+  book.style.setProperty('--riffle', n > 1 && !reduced ? (RIFFLE.turn + turns * 80) + 'ms' : '');
   pos = t;
   afterMove(false);
 }
@@ -2016,7 +2046,7 @@ window.addEventListener('pointermove', e => {
     drag.x1 = e.clientX;
     drag.r = mode === 'spread' ? clamp(Math.abs(drag.x0 - (br.left + br.width / 2)), pw * .45, pw) : pw * .55;
     active.delete(lf); lf.started = false;
-    lf.el.style.zIndex = 1000 + (++zc); lf.el.style.transform = 'translate(0,0)'; lf.dep.style.opacity = '0'; lf.el.style.visibility = ''; lf.el.classList.remove('buried');
+    lf.el.style.zIndex = airZ(lf); lf.el.style.transform = 'translate(0,0)'; lf.dep.style.opacity = '0'; lf.el.style.visibility = ''; lf.el.classList.remove('buried');
     bendOn(lf); wantFar(lf); lf.env = 1; kickFx();
     const under = leaves[drag.fwd ? pos + 1 : pos - 2]; if (under) under.el.classList.remove('buried');
     grab.style.display = 'block';
@@ -2159,7 +2189,7 @@ layout();
 /* an invitation to open, once */
 setTimeout(() => { if (!touched && pos === 0 && !reduced){ peek(leaves[0], -16); setTimeout(() => { if (!touched) clearPeek(false); }, 700); } }, 1600);
 
-window.__almanack = { goTo, goPage, get pos(){ return pos; }, get mode(){ return mode; }, get leaves(){ return leaves; }, get active(){ return active.size; }, maxPos, toggleCure, toggleKill, fitHeadwords, get bending(){ return bending.size; }, dbg(){ return { drag: drag ? { started: drag.started, i: drag.lf && drag.lf.i } : null, peek: peekLf ? peekLf.i : null, pos }; }, pose(i, a, b){ const lf = leaves[i]; bendOn(lf); lf.angle = a; if (lf.segs){ lf.B = b; lf.Bv = 0; lf.env = 1; lf.calm = true; } lf.el.style.zIndex = 1000 + (++zc); lf.el.style.visibility = ''; lf.el.classList.remove('buried'); paint(lf); frameFx(); }, unpose(i){ const lf = leaves[i]; bendOff(lf); lf.angle = lf.i < pos ? -180 : 0; paint(lf); settle(lf); frameFx(); } };
+window.__almanack = { goTo, goPage, get pos(){ return pos; }, get mode(){ return mode; }, get leaves(){ return leaves; }, get active(){ return active.size; }, maxPos, toggleCure, toggleKill, fitHeadwords, get bending(){ return bending.size; }, dbg(){ return { drag: drag ? { started: drag.started, i: drag.lf && drag.lf.i } : null, peek: peekLf ? peekLf.i : null, pos }; }, pose(i, a, b){ const lf = leaves[i]; bendOn(lf); lf.angle = a; if (lf.segs){ lf.B = b; lf.Bv = 0; lf.env = 1; lf.calm = true; } lf.el.style.zIndex = airZ(lf); lf.el.style.visibility = ''; lf.el.classList.remove('buried'); paint(lf); frameFx(); }, unpose(i){ const lf = leaves[i]; bendOff(lf); lf.angle = lf.i < pos ? -180 : 0; paint(lf); settle(lf); frameFx(); } };
 })();
 </script>
 </body>
